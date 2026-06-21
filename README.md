@@ -34,8 +34,9 @@ Windows 폴더 아이콘용 — 로컬 이미지 → 다중 해상도 ICO (배�
 | [07-class-diagram.md](docs/07-class-diagram.md) | Class Diagram |
 | [06-development-workflow.md](docs/06-development-workflow.md) | Git · 방법론 |
 
-## Run (구현 후 채움)
+## Run
 
-```bash
-# TBD
+```powershell
+pip install -r requirements.txt
+pytest -q
 ```
