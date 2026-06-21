@@ -82,7 +82,7 @@
 | UC-06 | 드래그앤드롭으로 변환 | 사용자 | FR-05 | ☐ |
 | UC-07 | 폴더 아이콘 적용 | 사용자 | FR-07 | v2 |
 
-상세 Use Case Diagram: `docs/use-case.puml` (스택 확정 후 작성)
+상세 Class Diagram: [07-class-diagram.md](07-class-diagram.md) · [class-diagram.puml](class-diagram.puml)
 
 ---
 

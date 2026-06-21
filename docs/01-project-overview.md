@@ -114,15 +114,15 @@
 - [x] Project Overview + FR/NFR 문서 분리
 - [x] MVP Must 범위 확정
 - [x] UI 전략 · 기술 스택 확정
+- [x] Class Diagram (개념) — [07-class-diagram.md](07-class-diagram.md)
 - [ ] FR-01 ~ FR-03, FR-06 동작
-- [ ] `mvn test` 또는 동등한 테스트 (스택 확정 후)
+- [ ] pytest (코어 테스트)
 - [ ] README: As-Is/To-Be, 실행법, 스크린샷
 
 ---
 
 ## 7. 다음 단계
 
-1. [04-ui-strategy.md](04-ui-strategy.md) — GUI 여부 확정
-2. [05-tech-stack-decision.md](05-tech-stack-decision.md) — 언어·GUI 프레임워크 확정
-3. Use Case Diagram (FR과 동일 내용, 1장)
-4. Class Diagram (개념) → 코어 구현
+1. [07-coding-conventions.md](07-coding-conventions.md) (짧게) — 또는 코어와 동시
+2. `feature/core-conversion` 브랜치 → 코어 구현
+3. GUI 연결 (CustomTkinter)

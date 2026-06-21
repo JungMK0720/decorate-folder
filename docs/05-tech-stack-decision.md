@@ -162,7 +162,7 @@ src/
 
 ## 7. 다음 단계
 
-1. `docs/07-coding-conventions.md` (짧게) — 스택 확정 후
-2. Class Diagram 1장
+1. `docs/07-coding-conventions.md` (짧게)
+2. ~~Class Diagram 1장~~ → [07-class-diagram.md](07-class-diagram.md) ✅
 3. `feature/core-conversion` 브랜치에서 코어 구현
 4. GUI 연결

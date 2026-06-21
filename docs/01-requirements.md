@@ -9,7 +9,8 @@
 | [02-functional-requirements.md](02-functional-requirements.md) | **FR** — 기능 요구사항 |
 | [03-non-functional-requirements.md](03-non-functional-requirements.md) | **NFR** — 비기능 요구사항 |
 | [04-ui-strategy.md](04-ui-strategy.md) | UI·구현 순서 |
-| [05-tech-stack-decision.md](05-tech-stack-decision.md) | 기술 스택 (미확정) |
+| [05-tech-stack-decision.md](05-tech-stack-decision.md) | 기술 스택 ADR (확정) |
 | [06-development-workflow.md](06-development-workflow.md) | 방법론 · Git · 코드 정리 |
+| [07-class-diagram.md](07-class-diagram.md) | Class Diagram · FR 매핑 |
 
 > 이 파일(`01-requirements.md`)은 **索引(목차)** 용입니다. 본문은 위 문서를 참조하세요.
