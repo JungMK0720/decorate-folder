@@ -1,0 +1,13 @@
+target/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+*.class
+*.jar
+!target/image-to-ico-*.jar
+.DS_Store
+Thumbs.db
+*.ico
+!src/test/resources/**
