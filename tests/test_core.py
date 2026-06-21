@@ -1,0 +1,90 @@
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from image_to_ico.core.batch_service import BatchService
+from image_to_ico.core.conversion_service import ConversionService
+from image_to_ico.core.image_loader import ImageLoader
+from image_to_ico.core.ico_converter import IcoConverter
+from image_to_ico.core.output_path import OutputPathResolver
+from image_to_ico.domain.models import ConversionRequest
+
+
+def write_png(path: Path, size: int = 64, color: tuple[int, int, int, int] = (255, 0, 0, 255)) -> None:
+    image = Image.new("RGBA", (size, size), color)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    image.save(path, format="PNG")
+
+
+class TestImageLoader:
+    def test_supports_common_extensions(self) -> None:
+        loader = ImageLoader()
+        assert loader.supports(Path("a.png"))
+        assert loader.supports(Path("a.JPG"))
+        assert not loader.supports(Path("a.pdf"))
+
+    def test_loads_png(self, tmp_path: Path) -> None:
+        png_path = tmp_path / "sample.png"
+        write_png(png_path)
+        image = ImageLoader().load(png_path)
+        assert image.size == (64, 64)
+
+
+class TestOutputPathResolver:
+    def test_default_result_directory(self, tmp_path: Path) -> None:
+        input_path = tmp_path / "photos" / "icon.png"
+        write_png(input_path)
+        output = OutputPathResolver().resolve(input_path)
+        assert output == tmp_path / "photos" / "result" / "icon.ico"
+        assert output.parent.is_dir()
+
+    def test_override_directory(self, tmp_path: Path) -> None:
+        input_path = tmp_path / "icon.png"
+        write_png(input_path)
+        override = tmp_path / "custom"
+        output = OutputPathResolver().resolve(input_path, override)
+        assert output == override / "icon.ico"
+
+
+class TestIcoConverter:
+    def test_writes_multi_size_ico(self, tmp_path: Path) -> None:
+        image = Image.new("RGBA", (128, 128), (0, 0, 255, 255))
+        output = tmp_path / "out.ico"
+        IcoConverter().convert(image, output)
+        assert output.is_file()
+        with Image.open(output) as ico:
+            assert ico.format == "ICO"
+
+
+class TestConversionService:
+    def test_converts_png_to_result_folder(self, tmp_path: Path) -> None:
+        input_path = tmp_path / "folder" / "cat.png"
+        write_png(input_path)
+        result = ConversionService().convert_one(input_path)
+        assert result.success
+        assert result.output_path == tmp_path / "folder" / "result" / "cat.ico"
+        assert result.output_path.is_file()
+
+
+class TestBatchService:
+    def test_converts_multiple_files(self, tmp_path: Path) -> None:
+        path_a = tmp_path / "a" / "one.png"
+        path_b = tmp_path / "b" / "two.png"
+        write_png(path_a)
+        write_png(path_b)
+        request = ConversionRequest.for_paths([path_a, path_b])
+        batch = BatchService().convert_all(request)
+        assert batch.success_count == 2
+        assert batch.failure_count == 0
+        assert (tmp_path / "a" / "result" / "one.ico").is_file()
+        assert (tmp_path / "b" / "result" / "two.ico").is_file()
+
+    def test_partial_failure(self, tmp_path: Path) -> None:
+        valid = tmp_path / "ok.png"
+        write_png(valid)
+        missing = tmp_path / "missing.png"
+        request = ConversionRequest.for_paths([valid, missing])
+        batch = BatchService().convert_all(request)
+        assert batch.success_count == 1
+        assert batch.failure_count == 1
