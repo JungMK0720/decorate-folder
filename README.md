@@ -39,4 +39,7 @@ Windows 폴더 아이콘용 — 로컬 이미지 → 다중 해상도 ICO (배�
 ```powershell
 pip install -r requirements.txt
 pytest -q
+
+# GUI 실행 (프로젝트 루트에서, PyCharm은 src를 Sources Root로 지정)
+python -m image_to_ico
 ```

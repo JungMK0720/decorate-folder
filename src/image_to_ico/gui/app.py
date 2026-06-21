@@ -1,0 +1,134 @@
+from pathlib import Path
+from tkinter import filedialog
+
+import customtkinter as ctk
+
+from image_to_ico.core.batch_service import BatchService
+from image_to_ico.domain.models import BatchResult, ConversionRequest
+
+SUPPORTED_GLOB = [
+    ("Images", "*.png *.jpg *.jpeg *.gif *.bmp"),
+    ("All files", "*.*"),
+]
+
+
+class AppWindow:
+    def __init__(self) -> None:
+        self._batch_service = BatchService()
+        self._selected_paths: list[Path] = []
+        self._output_override: Path | None = None
+
+        ctk.set_appearance_mode("System")
+        ctk.set_default_color_theme("blue")
+
+        self._root = ctk.CTk()
+        self._root.title("Image to ICO Converter")
+        self._root.geometry("640x480")
+        self._root.minsize(520, 400)
+
+        self._build_layout()
+
+    def _build_layout(self) -> None:
+        header = ctk.CTkLabel(
+            self._root,
+            text="Image to ICO Converter",
+            font=ctk.CTkFont(size=20, weight="bold"),
+        )
+        header.pack(pady=(16, 8))
+
+        button_row = ctk.CTkFrame(self._root, fg_color="transparent")
+        button_row.pack(fill="x", padx=16, pady=8)
+
+        ctk.CTkButton(button_row, text="파일 선택…", command=self.on_select_files).pack(
+            side="left", padx=(0, 8)
+        )
+        ctk.CTkButton(
+            button_row, text="출력 폴더…", command=self.on_select_output_dir
+        ).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(
+            button_row, text="출력 기본값", command=self.on_reset_output_dir
+        ).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(button_row, text="변환", command=self.on_convert).pack(side="left")
+
+        self._files_label = ctk.CTkLabel(
+            self._root,
+            text="선택된 파일: 없음",
+            anchor="w",
+            justify="left",
+        )
+        self._files_label.pack(fill="x", padx=16, pady=(0, 4))
+
+        self._output_label = ctk.CTkLabel(
+            self._root,
+            text="출력: 각 원본 폴더/result/",
+            anchor="w",
+            justify="left",
+        )
+        self._output_label.pack(fill="x", padx=16, pady=(0, 8))
+
+        self._log = ctk.CTkTextbox(self._root, wrap="word")
+        self._log.pack(fill="both", expand=True, padx=16, pady=(0, 16))
+        self._append_log("파일을 선택한 뒤 [변환]을 누르세요.")
+
+    def on_select_files(self) -> None:
+        selected = filedialog.askopenfilenames(
+            title="변환할 이미지 선택",
+            filetypes=SUPPORTED_GLOB,
+        )
+        if not selected:
+            return
+        self._selected_paths = [Path(path) for path in selected]
+        self._update_files_label()
+
+    def on_select_output_dir(self) -> None:
+        selected = filedialog.askdirectory(title="ICO 저장 폴더")
+        if not selected:
+            return
+        self._output_override = Path(selected)
+        self._output_label.configure(text=f"출력: {self._output_override}")
+
+    def on_reset_output_dir(self) -> None:
+        self._output_override = None
+        self._output_label.configure(text="출력: 각 원본 폴더/result/")
+
+    def on_convert(self) -> None:
+        if not self._selected_paths:
+            self._append_log("오류: 변환할 파일을 먼저 선택하세요.")
+            return
+
+        request = ConversionRequest.for_paths(
+            self._selected_paths,
+            self._output_override,
+        )
+        batch_result = self._batch_service.convert_all(request)
+        self._show_batch_result(batch_result)
+
+    def _show_batch_result(self, batch_result: BatchResult) -> None:
+        self._append_log(
+            f"완료 — 성공 {batch_result.success_count} / "
+            f"실패 {batch_result.failure_count}"
+        )
+        for result in batch_result.results:
+            if result.success:
+                self._append_log(f"OK  {result.input_path.name} → {result.output_path}")
+            else:
+                self._append_log(f"FAIL {result.input_path.name} — {result.message}")
+
+    def _update_files_label(self) -> None:
+        count = len(self._selected_paths)
+        if count == 1:
+            text = f"선택된 파일: {self._selected_paths[0].name}"
+        else:
+            text = f"선택된 파일: {count}개"
+        self._files_label.configure(text=text)
+
+    def _append_log(self, message: str) -> None:
+        self._log.insert("end", message + "\n")
+        self._log.see("end")
+
+    def run(self) -> None:
+        self._root.mainloop()
+
+
+def main() -> None:
+    AppWindow().run()
