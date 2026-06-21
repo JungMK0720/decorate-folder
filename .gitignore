@@ -6,8 +6,18 @@ target/
 .settings/
 *.class
 *.jar
-!target/image-to-ico-*.jar
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+
+# Generated ICO (tests use temp dirs)
 *.ico
-!src/test/resources/**
