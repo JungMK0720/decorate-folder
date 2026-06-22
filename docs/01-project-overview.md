@@ -1,7 +1,7 @@
 # 01 — Project Overview
 
-> **상태:** v1.0 MVP 확정  
-> **관련 문서:** [02-functional-requirements.md](02-functional-requirements.md) · [03-non-functional-requirements.md](03-non-functional-requirements.md)
+> **상태:** v1.1.0 완료 · 개발 종료  
+> **완료 기록:** [08-project-completion.md](08-project-completion.md)
 
 ---
 
@@ -84,7 +84,13 @@
 |----|------|
 | FR-05 | 드래그앤드롭 |
 
-### v1.1+ (옵션)
+### v1.1 (완료)
+
+| ID | 기능 |
+|----|------|
+| — | ICO 덮어쓰기 확인, Windows 아이콘 캐시 갱신, 로그 읽기 전용 |
+
+### v1.1+ (미구현)
 
 | ID | 기능 |
 |----|------|
@@ -109,20 +115,20 @@
 
 ---
 
-## 6. Definition of Done — v1.0
+## 6. Definition of Done — v1.0 / v1.1
 
 - [x] Project Overview + FR/NFR 문서 분리
 - [x] MVP Must 범위 확정
 - [x] UI 전략 · 기술 스택 확정
-- [x] Class Diagram (개념) — [07-class-diagram.md](07-class-diagram.md)
-- [ ] FR-01 ~ FR-03, FR-06 동작
-- [ ] pytest (코어 테스트)
-- [ ] README: As-Is/To-Be, 실행법, 스크린샷
+- [x] Class Diagram — [07-class-diagram.md](07-class-diagram.md)
+- [x] FR-01 ~ FR-03, FR-05, FR-06 동작
+- [x] pytest (코어 테스트)
+- [x] README: As-Is/To-Be, 실행법, exe 빌드
+- [x] v1.1: 덮어쓰기·캐시·로그 UX
+- [x] `git tag v1.1.0`
 
 ---
 
-## 7. 다음 단계
+## 7. 프로젝트 상태
 
-1. [07-coding-conventions.md](07-coding-conventions.md) (짧게) — 또는 코어와 동시
-2. `feature/core-conversion` 브랜치 → 코어 구현
-3. GUI 연결 (CustomTkinter)
+**개발 종료 (v1.1.0).** 상세: [08-project-completion.md](08-project-completion.md)

@@ -1,7 +1,7 @@
 # 02 — 기능 요구사항 (Functional Requirements)
 
 > **FR** = Functional Requirement — 시스템이 **무엇을 할 수 있어야 하는지** (동작·기능)  
-> **상태:** v1.0 Must 확정 · To-Be([01-project-overview.md](01-project-overview.md))와 동기화됨
+> **상태:** v1.1.0 완료
 
 ---
 
@@ -13,7 +13,7 @@
 | FR-02 | ICO 변환 | 16/32/48/256px **다중 해상도** ICO 생성; 각 크기 **자동 리사이즈** | **Must** | ✅ |
 | FR-03 | 결과 저장 | `.ico` 저장; 기본 `{원본폴더}/result/`; 경로 **커스터마이즈** 가능 | **Must** | ✅ |
 | FR-04 | 미리보기 | 변환 전/후 아이콘 크기별 확인 | Won't (v1.0) | ❌ |
-| FR-05 | 드래그앤드롭 | 파일·폴더를 끌어다 놓아 변환 | Should | ☐ |
+| FR-05 | 드래그앤드롭 | 파일·폴더를 끌어다 놓아 변환 | Should | ✅ |
 | FR-06 | 배치 변환 | 여러 파일을 **한 번에** 변환 | **Must** | ✅ |
 | FR-07 | 폴더 아이콘 적용 | `desktop.ini` 등으로 폴더에 ICO 연결 | Could (v2) | ❌ |
 
@@ -65,7 +65,7 @@
 | ID | v1 |
 |----|-----|
 | FR-04 | **v1.0 제외** — Explorer에서 ICO 확인 가능. v1.1+ 옵션 검토 |
-| FR-05 | Should — GUI v1, 일정 있으면 |
+| FR-05 | Should — **v1.0 완료** |
 | FR-07 | v2.0 |
 
 ---
@@ -79,7 +79,7 @@
 | UC-03 | 결과 저장 | 시스템 | FR-03 | ✅ |
 | UC-04 | 배치 변환 | 사용자 | FR-06 | ✅ |
 | UC-05 | 미리보기 | 사용자 | FR-04 | v1.1+ |
-| UC-06 | 드래그앤드롭으로 변환 | 사용자 | FR-05 | ☐ |
+| UC-06 | 드래그앤드롭으로 변환 | 사용자 | FR-05 | ✅ |
 | UC-07 | 폴더 아이콘 적용 | 사용자 | FR-07 | v2 |
 
 상세 Class Diagram: [07-class-diagram.md](07-class-diagram.md) · [class-diagram.puml](class-diagram.puml)

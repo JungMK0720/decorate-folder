@@ -1,6 +1,6 @@
 # 06 — 개발 방법론 · Git · 코드 정리
 
-> Solo 1인 · 소규모 데스크톱 유틸 · v1.0 기준
+> Solo 1인 · v1.1.0 완료 · **프로젝트 종료**
 
 ---
 
@@ -18,9 +18,10 @@
 1인 프로젝트에서 흔한 **경량 SDLC(Software Development Life Cycle)** 입니다.
 
 ```
-기획(Inception)  →  설계(Elaboration)  →  구현(Construction)  →  마무리(Transition)
-     ↑ 지금 여기              ↑ 다음                    ↑ 코어·UI
+기획 → 설계 → 구현(코어·GUI·품질·exe) → v1.1 UX → 마무리(문서·태그)  ✅ 완료
 ```
+
+완료 기록: [08-project-completion.md](08-project-completion.md)
 
 - **Agile:** “문서 최소 + 짧은 반복” — 팀·스프린트 없어서 **형식만 Agile은 아님**
 - **Waterfall:** “설계 100% 후 구현” — UML·스택 일부만 남았으므로 **순수 Waterfall도 아님**
@@ -44,18 +45,17 @@
 | “일단 저장” (깨진 코드) | `wip` 남발 | ⚠️ 최소화 |
 | 50파일 한 번에 | `initial commit` (첫 push만) | △ 첫 커밋만 허용 |
 
-### 이 프로젝트 추천 타임라인
+### 실제 커밋 타임라인 (요약)
 
 ```
-Commit 1  docs: project overview and requirements (FR/NFR)     ← 지금 가능
-Commit 2  docs: ui strategy and tech stack ADR               ← 스택 확정 후
-Commit 3  feat: core conversion (no UI)                      ← 코어 + 테스트
-Commit 4  feat: batch conversion and result folder           ← FR-03, FR-06
-Commit 5  feat: GUI shell wired to core                      ← UI
-Commit 6  docs: README with screenshots                      ← v1.0 릴리스
+docs: planning baseline → class diagram
+feat: core conversion (FR-01~03, FR-06)
+feat: GUI (CustomTkinter)
+fix: ICO quality, multi-resolution frames
+feat: theme, close, PyInstaller, drag-drop
+fix(v1.1): overwrite confirm, shell icon refresh
+docs: project completion, tag v1.1.0
 ```
-
-**지금:** 문서 분리·FR Must 확정이 끝났으므로 **첫 commit 후보**입니다.
 
 ---
 
@@ -75,7 +75,7 @@ main          ← 항상 “돌아가는” 상태 (문서만 있어도 OK)
 | `main` | 문서 또는 동작하는 코드만 merge |
 | 기능 | `feature/짧은-이름` branch에서 작업 |
 | merge | 기능 단위 완료 시 `main`으로 (1인이면 PR 생략 가능, **PR 쓰면 더 좋음**) |
-| tag | v1.0 완료 시 `git tag v1.0.0` |
+| tag | v1.1.0 완료 (`git tag v1.1.0`) |
 
 **Git Flow (develop/release)** — 1인 소규모에는 **과함**. v2·팀 협업 시 고려.
 
