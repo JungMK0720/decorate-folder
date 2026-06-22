@@ -11,6 +11,8 @@ SUPPORTED_GLOB = [
     ("All files", "*.*"),
 ]
 
+APPEARANCE_MODES = ("System", "Light", "Dark")
+
 
 class AppWindow:
     def __init__(self) -> None:
@@ -23,18 +25,28 @@ class AppWindow:
 
         self._root = ctk.CTk()
         self._root.title("Image to ICO Converter")
-        self._root.geometry("640x480")
-        self._root.minsize(520, 400)
+        self._root.geometry("640x520")
+        self._root.minsize(520, 420)
 
         self._build_layout()
 
     def _build_layout(self) -> None:
-        header = ctk.CTkLabel(
-            self._root,
+        header_row = ctk.CTkFrame(self._root, fg_color="transparent")
+        header_row.pack(fill="x", padx=16, pady=(16, 8))
+
+        ctk.CTkLabel(
+            header_row,
             text="Image to ICO Converter",
             font=ctk.CTkFont(size=20, weight="bold"),
+        ).pack(side="left")
+
+        self._appearance_menu = ctk.CTkOptionMenu(
+            header_row,
+            values=list(APPEARANCE_MODES),
+            command=self.on_appearance_change,
         )
-        header.pack(pady=(16, 8))
+        self._appearance_menu.set("System")
+        self._appearance_menu.pack(side="right")
 
         button_row = ctk.CTkFrame(self._root, fg_color="transparent")
         button_row.pack(fill="x", padx=16, pady=8)
@@ -48,7 +60,8 @@ class AppWindow:
         ctk.CTkButton(
             button_row, text="출력 기본값", command=self.on_reset_output_dir
         ).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(button_row, text="변환", command=self.on_convert).pack(side="left")
+        ctk.CTkButton(button_row, text="변환", command=self.on_convert).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(button_row, text="닫기", command=self.on_close).pack(side="right")
 
         self._files_label = ctk.CTkLabel(
             self._root,
@@ -69,6 +82,12 @@ class AppWindow:
         self._log = ctk.CTkTextbox(self._root, wrap="word")
         self._log.pack(fill="both", expand=True, padx=16, pady=(0, 16))
         self._append_log("파일을 선택한 뒤 [변환]을 누르세요.")
+
+    def on_appearance_change(self, mode: str) -> None:
+        ctk.set_appearance_mode(mode)
+
+    def on_close(self) -> None:
+        self._root.destroy()
 
     def on_select_files(self) -> None:
         selected = filedialog.askopenfilenames(
