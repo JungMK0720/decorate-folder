@@ -1,5 +1,5 @@
 from pathlib import Path
-from tkinter import filedialog
+from tkinter import filedialog, messagebox
 
 import customtkinter as ctk
 
@@ -97,6 +97,7 @@ class AppWindow:
 
         self._log = ctk.CTkTextbox(self._root, wrap="word")
         self._log.pack(fill="both", expand=True, padx=16, pady=(0, 16))
+        self._log.configure(state="disabled")
         self._append_log("파일을 선택하거나 끌어다 놓은 뒤 [변환]을 누르세요.")
 
     def _enable_drag_and_drop(self) -> None:
@@ -157,8 +158,34 @@ class AppWindow:
             self._selected_paths,
             self._output_override,
         )
+        if not self._confirm_overwrite(request):
+            return
+
         batch_result = self._batch_service.convert_all(request)
         self._show_batch_result(batch_result)
+
+    def _confirm_overwrite(self, request: ConversionRequest) -> bool:
+        existing = self._batch_service.find_existing_outputs(request)
+        if not existing:
+            return True
+
+        preview = "\n".join(f"  • {path}" for path in existing[:5])
+        if len(existing) > 5:
+            preview += f"\n  … 외 {len(existing) - 5}개"
+
+        confirmed = messagebox.askyesno(
+            "파일 덮어쓰기",
+            (
+                "다음 ICO 파일이 이미 있습니다.\n\n"
+                f"{preview}\n\n"
+                "덮어쓸까요?\n"
+                "(폴더 아이콘으로 쓰는 파일이면 탐색기 캐시가 갱신됩니다.)"
+            ),
+            parent=self._root,
+        )
+        if not confirmed:
+            self._append_log("취소: 기존 ICO 파일을 덮어쓰지 않았습니다.")
+        return confirmed
 
     def _show_batch_result(self, batch_result: BatchResult) -> None:
         self._append_log(
@@ -180,8 +207,10 @@ class AppWindow:
         self._files_label.configure(text=text)
 
     def _append_log(self, message: str) -> None:
+        self._log.configure(state="normal")
         self._log.insert("end", message + "\n")
         self._log.see("end")
+        self._log.configure(state="disabled")
 
     def run(self) -> None:
         self._root.mainloop()

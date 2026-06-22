@@ -18,6 +18,13 @@ class ConversionService:
         self._ico_converter = ico_converter or IcoConverter()
         self._output_path_resolver = output_path_resolver or OutputPathResolver()
 
+    def resolve_output_path(
+        self,
+        input_path: Path,
+        output_dir_override: Path | None = None,
+    ) -> Path:
+        return self._output_path_resolver.resolve(input_path, output_dir_override)
+
     def convert_one(
         self,
         input_path: Path,

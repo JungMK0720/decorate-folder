@@ -2,6 +2,7 @@
 
 from PIL import Image, ImageOps
 
+from image_to_ico.core.shell_refresh import notify_shell_icon_updated
 from image_to_ico.domain.models import DEFAULT_ICON_SIZES
 from image_to_ico.exception.errors import ConversionError
 
@@ -14,15 +15,21 @@ class IcoConverter:
         prepared = self._prepare_base_image(image)
         icon_frames = self._build_icon_frames(prepared)
         output_path.parent.mkdir(parents=True, exist_ok=True)
+        temp_path = output_path.with_name(f"{output_path.stem}.tmp{output_path.suffix}")
         try:
             icon_frames[-1].save(
-                output_path,
+                temp_path,
                 format="ICO",
                 sizes=[(size, size) for size in self._sizes],
                 append_images=icon_frames[:-1],
             )
+            temp_path.replace(output_path)
         except OSError as exc:
             raise ConversionError(f"Failed to write ICO: {output_path}") from exc
+        finally:
+            temp_path.unlink(missing_ok=True)
+
+        notify_shell_icon_updated(output_path)
 
     def _build_icon_frames(self, prepared: Image.Image) -> list[Image.Image]:
         frames: list[Image.Image] = []

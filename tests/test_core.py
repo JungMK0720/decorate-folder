@@ -106,6 +106,15 @@ class TestIcoConverter:
         frames = converter._build_icon_frames(prepared)
         assert [frame.size for frame in frames] == [(16, 16), (32, 32), (48, 48), (256, 256)]
 
+    def test_overwrites_existing_ico(self, tmp_path: Path) -> None:
+        output = tmp_path / "icon.ico"
+        IcoConverter().convert(Image.new("RGBA", (64, 64), (255, 0, 0, 255)), output)
+        IcoConverter().convert(Image.new("RGBA", (64, 64), (0, 255, 0, 255)), output)
+
+        frame = load_largest_ico_frame(output)
+        assert frame.getpixel((32, 32))[:3] == (0, 255, 0)
+        assert not (tmp_path / "icon.tmp.ico").exists()
+
 
 class TestConversionService:
     def test_converts_png_to_result_folder(self, tmp_path: Path) -> None:
@@ -138,3 +147,16 @@ class TestBatchService:
         batch = BatchService().convert_all(request)
         assert batch.success_count == 1
         assert batch.failure_count == 1
+
+    def test_find_existing_outputs(self, tmp_path: Path) -> None:
+        path_a = tmp_path / "a.png"
+        path_b = tmp_path / "b.png"
+        write_png(path_a)
+        write_png(path_b)
+        service = BatchService()
+        first = service.convert_all(ConversionRequest.for_paths([path_a]))
+        assert first.success_count == 1
+
+        request = ConversionRequest.for_paths([path_a, path_b])
+        existing = service.find_existing_outputs(request)
+        assert existing == [tmp_path / "result" / "a.ico"]
