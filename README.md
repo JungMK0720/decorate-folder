@@ -19,7 +19,7 @@ Windows 폴더 아이콘용 — 로컬 이미지 → 다중 해상도 ICO (배�
 ## v1.0 Scope
 
 **Must:** FR-01 입력 · FR-02 변환 · FR-03 result/ · FR-06 배치 · **GUI**  
-**Should:** FR-05 드래그앤드롭  
+**Should:** FR-05 드래그앤드롭 ✅  
 **제외:** FR-04 미리보기 (v1.1+ 옵션)
 
 ## Docs

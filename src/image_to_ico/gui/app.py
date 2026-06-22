@@ -4,7 +4,9 @@ from tkinter import filedialog
 import customtkinter as ctk
 
 from image_to_ico.core.batch_service import BatchService
+from image_to_ico.core.image_loader import ImageLoader
 from image_to_ico.domain.models import BatchResult, ConversionRequest
+from image_to_ico.gui.drop_handler import enable_windows_drop
 
 SUPPORTED_GLOB = [
     ("Images", "*.png *.jpg *.jpeg *.gif *.bmp"),
@@ -17,6 +19,7 @@ APPEARANCE_MODES = ("System", "Light", "Dark")
 class AppWindow:
     def __init__(self) -> None:
         self._batch_service = BatchService()
+        self._image_loader = ImageLoader()
         self._selected_paths: list[Path] = []
         self._output_override: Path | None = None
 
@@ -29,6 +32,7 @@ class AppWindow:
         self._root.minsize(520, 420)
 
         self._build_layout()
+        self._enable_drag_and_drop()
 
     def _build_layout(self) -> None:
         header_row = ctk.CTkFrame(self._root, fg_color="transparent")
@@ -63,6 +67,18 @@ class AppWindow:
         ctk.CTkButton(button_row, text="변환", command=self.on_convert).pack(side="left", padx=(0, 8))
         ctk.CTkButton(button_row, text="닫기", command=self.on_close).pack(side="right")
 
+        self._drop_zone = ctk.CTkFrame(
+            self._root,
+            border_width=2,
+            border_color=("gray70", "gray35"),
+        )
+        self._drop_zone.pack(fill="x", padx=16, pady=(0, 8))
+        ctk.CTkLabel(
+            self._drop_zone,
+            text="이미지 파일 또는 폴더를 여기에 끌어다 놓으세요",
+            font=ctk.CTkFont(size=13),
+        ).pack(padx=16, pady=12)
+
         self._files_label = ctk.CTkLabel(
             self._root,
             text="선택된 파일: 없음",
@@ -81,7 +97,28 @@ class AppWindow:
 
         self._log = ctk.CTkTextbox(self._root, wrap="word")
         self._log.pack(fill="both", expand=True, padx=16, pady=(0, 16))
-        self._append_log("파일을 선택한 뒤 [변환]을 누르세요.")
+        self._append_log("파일을 선택하거나 끌어다 놓은 뒤 [변환]을 누르세요.")
+
+    def _enable_drag_and_drop(self) -> None:
+        enable_windows_drop(self._root, self.on_drop_paths)
+        enable_windows_drop(self._drop_zone, self.on_drop_paths)
+
+    def on_drop_paths(self, dropped_paths: list[Path]) -> None:
+        collected = self._image_loader.collect_supported_paths(dropped_paths)
+        if not collected:
+            self._append_log("드롭: 지원하는 이미지 파일이 없습니다.")
+            return
+
+        existing = {path.resolve() for path in self._selected_paths}
+        added = 0
+        for path in collected:
+            if path.resolve() not in existing:
+                self._selected_paths.append(path)
+                existing.add(path.resolve())
+                added += 1
+
+        self._update_files_label()
+        self._append_log(f"드롭: {added}개 파일 추가 (총 {len(self._selected_paths)}개)")
 
     def on_appearance_change(self, mode: str) -> None:
         ctk.set_appearance_mode(mode)
@@ -98,6 +135,7 @@ class AppWindow:
             return
         self._selected_paths = [Path(path) for path in selected]
         self._update_files_label()
+        self._append_log(f"선택: {len(self._selected_paths)}개 파일")
 
     def on_select_output_dir(self) -> None:
         selected = filedialog.askdirectory(title="ICO 저장 폴더")

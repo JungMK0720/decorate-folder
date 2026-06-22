@@ -36,6 +36,20 @@ class TestImageLoader:
         image = ImageLoader().load(png_path)
         assert image.size == (64, 64)
 
+    def test_collect_supported_paths_from_files_and_folder(self, tmp_path: Path) -> None:
+        folder = tmp_path / "photos"
+        folder.mkdir()
+        write_png(folder / "a.png")
+        write_png(folder / "b.jpg")
+        (folder / "notes.txt").write_text("skip", encoding="utf-8")
+        single = tmp_path / "solo.gif"
+        write_png(single)
+
+        loader = ImageLoader()
+        collected = loader.collect_supported_paths([single, folder, tmp_path / "missing.png"])
+
+        assert collected == [single, folder / "a.png", folder / "b.jpg"]
+
 
 class TestOutputPathResolver:
     def test_default_result_directory(self, tmp_path: Path) -> None:
