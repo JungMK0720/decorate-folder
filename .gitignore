@@ -17,6 +17,8 @@ __pycache__/
 venv/
 dist/
 build/
+*.spec
+!scripts/ImageToIco.spec
 *.egg-info/
 
 # Generated ICO (tests use temp dirs)

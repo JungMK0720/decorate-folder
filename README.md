@@ -58,13 +58,24 @@ python -m image_to_ico
 | `$env:PYTHONPATH="src"; python -m image_to_ico` | 프로젝트 **루트**에서 |
 | `cd src` 후 `python -m image_to_ico` | `src`가 import 경로에 포함될 때 |
 
-## Windows exe 빌드
+## Windows exe 빌드 (배포용 실행 파일)
+
+Python 소스를 **PyInstaller**로 묶어 `ImageToIco.exe`를 만듭니다.  
+(용어: 아래 **「패키징」** = 이 단계. `모듈`은 소스 코드 단위, `프로그램화`는 일반 표현.)
 
 ```powershell
+python -m venv .venv
 .\scripts\build_exe.ps1
-# 결과: dist\ImageToIco.exe
+# 결과: dist\ImageToIco.exe (약 18MB, Python 설치 불필요)
 ```
 
-- **exe 아이콘:** `assets/app_icon.ico` 를 원하는 ICO로 바꾼 뒤 다시 빌드 ([assets/README.md](assets/README.md))
-- **제목 표시줄(× □ 색):** Windows 기본 창 — CustomTkinter로는 **클라이언트 영역**만 테마 변경 가능
-- **밝기/다크:** GUI 우측 상단 **System / Light / Dark** 메뉴
+| 용어 | 의미 (이 프로젝트) |
+|------|-------------------|
+| **모듈** | `image_to_ico` 같은 Python 코드 묶음 (`python -m image_to_ico`로 실행) |
+| **빌드(Build)** | 소스를 실행 가능한 산출물로 **만드는 과정** 전체 |
+| **패키징(Packaging)** | 빌드 결과를 **배포 가능한 형태**(여기서는 단일 exe)로 묶는 것 |
+| **배포(Distribution)** | 사용자에게 exe를 **전달**하는 단계 (GitHub Release 등) |
+
+- **exe 아이콘:** `assets/app_icon.ico` 교체 후 재빌드 ([assets/README.md](assets/README.md))
+- **제목 표시줄(× □):** Windows 기본 — CustomTkinter는 **앱 본문**만 테마 변경
+- **밝기/다크:** GUI 우측 상단 **System / Light / Dark**
