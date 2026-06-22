@@ -1,7 +1,7 @@
-from pathlib import Path
+﻿from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from image_to_ico.core.batch_service import BatchService
 from image_to_ico.core.conversion_service import ConversionService
@@ -15,6 +15,12 @@ def write_png(path: Path, size: int = 64, color: tuple[int, int, int, int] = (25
     image = Image.new("RGBA", (size, size), color)
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="PNG")
+
+
+def load_largest_ico_frame(path: Path) -> Image.Image:
+    with Image.open(path) as ico:
+        ico.load()
+        return ico.convert("RGBA")
 
 
 class TestImageLoader:
@@ -55,6 +61,36 @@ class TestIcoConverter:
         assert output.is_file()
         with Image.open(output) as ico:
             assert ico.format == "ICO"
+
+    def test_preserves_aspect_with_transparent_padding(self, tmp_path: Path) -> None:
+        image = Image.new("RGBA", (220, 110), (255, 0, 0, 255))
+        output = tmp_path / "wide.ico"
+
+        IcoConverter().convert(image, output)
+
+        frame = load_largest_ico_frame(output)
+        assert frame.size == (256, 256)
+        assert frame.getpixel((0, 0))[3] == 0
+        assert frame.getpixel((255, 255))[3] == 0
+        assert frame.getpixel((128, 128))[3] > 0
+
+    def test_removes_uniform_corner_background(self, tmp_path: Path) -> None:
+        image = Image.new("RGB", (256, 256), (40, 120, 220))
+        draw = ImageDraw.Draw(image)
+        draw.ellipse((48, 48, 208, 208), fill=(245, 245, 245))
+        output = tmp_path / "bg_removed.ico"
+
+        IcoConverter().convert(image, output)
+
+        frame = load_largest_ico_frame(output)
+        assert frame.getpixel((0, 0))[3] == 0
+        assert frame.getpixel((128, 128))[3] == 255
+
+    def test_builds_each_icon_size_frame(self) -> None:
+        converter = IcoConverter()
+        prepared = Image.new("RGBA", (256, 256), (10, 120, 200, 255))
+        frames = converter._build_icon_frames(prepared)
+        assert [frame.size for frame in frames] == [(16, 16), (32, 32), (48, 48), (256, 256)]
 
 
 class TestConversionService:
