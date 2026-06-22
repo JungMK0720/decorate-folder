@@ -21,3 +21,4 @@ build/
 
 # Generated ICO (tests use temp dirs)
 *.ico
+!assets/app_icon.ico
