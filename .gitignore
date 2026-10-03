@@ -1,5 +1,7 @@
 target/
 .idea/
+.cursor/
+.vscode/
 *.iml
 .classpath
 .project
@@ -13,6 +15,10 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 .venv/
 venv/
 dist/
