@@ -7,18 +7,10 @@
 푸들과 말티즈가 도와주는 Windows 폴더 아이콘 꾸미기 앱이에요.
 
 <p>
-  <a href="https://github.com/JungMK0720/decorate-folder/releases/latest">
-    <img src="https://img.shields.io/github/v/release/JungMK0720/decorate-folder?label=Release&labelColor=4A3524&color=F3B045&style=flat" alt="최신 릴리스">
-  </a>
-  <a href="https://github.com/JungMK0720/decorate-folder/releases">
-    <img src="https://img.shields.io/github/downloads/JungMK0720/decorate-folder/total?label=Downloads&labelColor=4A3524&color=F3B045&style=flat" alt="내려받은 횟수">
-  </a>
-  <a href="LICENSE">
-    <img src="https://img.shields.io/github/license/JungMK0720/decorate-folder?label=License&labelColor=4A3524&color=F3B045&style=flat" alt="라이선스">
-  </a>
-  <a href="https://github.com/JungMK0720/decorate-folder/actions/workflows/build.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/JungMK0720/decorate-folder/build.yml?branch=main&label=Build&labelColor=4A3524&style=flat" alt="빌드 상태">
-  </a>
+  <a href="https://github.com/JungMK0720/decorate-folder/releases/latest"><img src="https://img.shields.io/github/v/release/JungMK0720/decorate-folder?label=Release&labelColor=4A3524&color=F3B045&style=flat" alt="최신 릴리스"></a>
+  <a href="https://github.com/JungMK0720/decorate-folder/releases"><img src="https://img.shields.io/github/downloads/JungMK0720/decorate-folder/total?label=Downloads&labelColor=4A3524&color=F3B045&style=flat" alt="내려받은 횟수"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/JungMK0720/decorate-folder?label=License&labelColor=4A3524&color=F3B045&style=flat" alt="라이선스"></a>
+  <a href="https://github.com/JungMK0720/decorate-folder/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/JungMK0720/decorate-folder/build.yml?branch=main&label=Build&labelColor=4A3524&style=flat" alt="빌드 상태"></a>
 </p>
 
 <p>
