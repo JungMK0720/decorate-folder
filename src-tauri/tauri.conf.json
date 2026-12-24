@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Decorate Folder",
+  "productName": "폴더 꾸미기 (Decorate Folder)",
   "identifier": "io.github.jungmk0720.decorate-folder",
   "build": {
     "beforeDevCommand": "npm run dev",

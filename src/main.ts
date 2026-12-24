@@ -432,11 +432,18 @@ function dragPicture(canvas: HTMLCanvasElement, change: Change) {
     const inside = (v: number) => Math.max(-220, Math.min(220, v));
     change({ x: inside(state.design.x + dx), y: inside(state.design.y + dy) });
   };
-  canvas.onpointerdown = (e) => state.design.picture && canvas.setPointerCapture(e.pointerId);
+  // movementX는 화면 배율에 따라 단위가 달라질 수 있어 위치 차이로 계산한다
+  let last = { x: 0, y: 0 };
+  canvas.onpointerdown = (e) => {
+    if (!state.design.picture) return;
+    canvas.setPointerCapture(e.pointerId);
+    last = { x: e.clientX, y: e.clientY };
+  };
   canvas.onpointermove = (e) => {
     if (!canvas.hasPointerCapture(e.pointerId)) return;
     const unit = 512 / canvas.clientWidth;
-    move(e.movementX * unit, e.movementY * unit);
+    move((e.clientX - last.x) * unit, (e.clientY - last.y) * unit);
+    last = { x: e.clientX, y: e.clientY };
   };
   canvas.onkeydown = (e) => {
     const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
