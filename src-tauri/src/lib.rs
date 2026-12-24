@@ -1,5 +1,6 @@
 //! 화면(웹)이 부르는 명령을 모아 둔다. 실제 일은 `icon`과 `folder`가 한다.
 
+pub mod convert;
 pub mod folder;
 pub mod icon;
 
@@ -55,16 +56,15 @@ struct Styled {
 #[tauri::command(async)]
 fn sort_dropped(paths: Vec<PathBuf>) -> Dropped {
     let (folders, files): (Vec<_>, Vec<_>) = paths.into_iter().partition(|p| p.is_dir());
-    let is_image = |p: &PathBuf| {
-        let extension = p.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
-        icon::EXTENSIONS.contains(&extension.as_str())
-    };
     let target = |folder: PathBuf| Target {
         styled: folder::current_icon(&folder).is_some(),
         error: folder::check(&folder).err(),
         folder,
     };
-    Dropped { folders: folders.into_iter().map(target).collect(), image: files.into_iter().find(is_image) }
+    Dropped {
+        folders: folders.into_iter().map(target).collect(),
+        image: files.into_iter().find(|p| icon::is_picture(p)),
+    }
 }
 
 #[tauri::command(async)]
@@ -106,9 +106,21 @@ fn restore(folders: Vec<PathBuf>, lock: State<ListLock>, app: AppHandle) -> Vec<
     outcomes
 }
 
+/// 폴더나 파일이 선택된 채로 탐색기를 연다.
 #[tauri::command(async)]
-fn show_folder(folder: PathBuf) -> Result<(), String> {
-    folder::show(&folder)
+fn show(path: PathBuf) -> Result<(), String> {
+    folder::show(&path)
+}
+
+/// 놓은 그림과 폴더에서 ICO 파일로 바꿀 것을 찾는다.
+#[tauri::command(async)]
+fn plan_icos(paths: Vec<PathBuf>) -> Vec<convert::Job> {
+    convert::plan(paths)
+}
+
+#[tauri::command(async)]
+fn make_ico(job: convert::Job) -> Result<(), String> {
+    convert::make(&job)
 }
 
 /// 아이콘을 입힌 폴더들. 지워졌거나 다른 방법으로 되돌린 폴더는 뺀다.
@@ -160,7 +172,9 @@ pub fn start() {
             open_photo,
             apply,
             restore,
-            show_folder,
+            show,
+            plan_icos,
+            make_ico,
             styled_folders
         ])
         .run(tauri::generate_context!())

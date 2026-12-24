@@ -10,6 +10,7 @@
 - 푸들과 말티즈 중에서 함께할 강아지를 고를 수 있어요.
 - 추천 디자인 22개 중에서 고르거나, 색과 이모지, 글자, 내 사진으로 꾸밀 수 있어요.
 - 단색 사진의 배경을 지우고, 그림의 위치와 크기를 조절할 수 있어요.
+- 폴더 모양 없이 사진 자체를 폴더 아이콘으로 쓸 수 있고, ICO 파일을 놓으면 그 그림이 그대로 아이콘이 돼요.
 - 내 디자인을 저장해 둘 수 있어요.
 - 여러 폴더를 한 번에 꾸미고, 언제든 원래대로 되돌릴 수 있어요.
 - 밝은 화면과 어두운 화면을 고르고, 한국어와 영어를 바꿔 쓸 수 있어요.
@@ -17,8 +18,8 @@
 
 ### 1.x를 쓰던 분에게
 
-- 그림을 ICO 파일로 저장하는 기능은 없어졌어요.
-- ICO 파일로 바꾸는 기능이 필요하면 [1.1.0](https://github.com/JungMK0720/decorate-folder/tree/v1.1.0) 버전을 계속 쓸 수 있어요.
+- 그림을 ICO 파일로 바꾸는 기능은 그대로 있어서 첫 화면에서 쓸 수 있고, 폴더째로 한 번에 바꿀 수도 있어요.
+- 바꾼 파일은 이제 "result" 폴더 대신 "ICO" 폴더에 담겨요.
 - 1.x로 만든 ICO를 입혀 둔 폴더는 그대로 남아 있어요.
 - 이제 Python은 더 이상 필요 없어요.
 
@@ -40,6 +41,7 @@ Decorate Folder 2.0.0 is a major update rebuilt from scratch. It is a completely
 - Choose a poodle or a Maltese as your puppy friend.
 - Pick from 22 recommended designs, or decorate with colors, emoji, text, and your own photos.
 - Remove solid-color backgrounds from photos, and adjust the image position and size.
+- Use a photo itself as a folder icon without the folder shape. Drop an ICO file and its image becomes the icon as it is.
 - Save your own designs.
 - Decorate multiple folders at once, and restore them to normal anytime.
 - Choose between light and dark screens, and switch between Korean and English.
@@ -47,8 +49,8 @@ Decorate Folder 2.0.0 is a major update rebuilt from scratch. It is a completely
 
 If you used 1.x:
 
-- Saving images as ICO files is no longer included.
-- If you need to convert images to ICO files, you can keep using version [1.1.0](https://github.com/JungMK0720/decorate-folder/tree/v1.1.0).
+- Converting pictures to ICO files is still here, on the home screen, and you can drop a whole folder at once.
+- Converted files are now saved in an "ICO" folder instead of a "result" folder.
 - Folders that already use ICO files made with 1.x stay as they are.
 - Python is no longer needed.
 

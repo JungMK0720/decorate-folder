@@ -7,10 +7,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const { version } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../package.json"), "utf8"));
+const repo = path.join(import.meta.dirname, "..");
+const { version } = JSON.parse(fs.readFileSync(path.join(repo, "package.json"), "utf8"));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "decorate-folder-"));
 const folders = ["여행 사진", "Projects"].map((name) => path.join(work, name));
 for (const folder of folders) fs.mkdirSync(folder);
+const album = path.join(work, "그림 모음");
+fs.mkdirSync(album);
+fs.copyFileSync(path.join(repo, "docs/screen.png"), path.join(album, "화면.png"));
+fs.copyFileSync(path.join(repo, "src-tauri/icons/128x128.png"), path.join(album, "발바닥.png"));
+fs.writeFileSync(path.join(album, "깨진 그림.jpg"), "그림이 아님");
 
 const profile = path.join(work, "profile");
 const app = spawn(process.argv[2], {
@@ -104,14 +110,33 @@ try {
     assert.equal(files[1], "desktop.ini");
   }
 
+  // 그림을 폴더째로 ICO 파일로 바꾸기
+  await press("다른 폴더 꾸미기");
+  await press("ICO 파일 만들기");
+  await drop([album]);
+  await until(`document.querySelector("h1").textContent === "ICO 파일 2개를 만들었어요"`);
+  assert(await page(`document.querySelector("main").textContent.includes("1개는 바꾸지 못했어요: 깨진 그림.jpg")`));
+  const albumFiles = ["ICO", "깨진 그림.jpg", "발바닥.png", "화면.png"];
+  assert.deepEqual(fs.readdirSync(album).sort(), albumFiles);
+  assert.deepEqual(fs.readdirSync(path.join(album, "ICO")).sort(), ["발바닥.ico", "화면.ico"]);
+
+  // 만든 ICO를 그대로 폴더 아이콘으로 쓰기
+  await press("돌아가기");
+  await drop([album, path.join(album, "ICO/화면.ico")]);
+  await until(`document.querySelector(".cell.on")?.textContent === "사진 그대로"`);
+  await press("적용하기");
+  await until(`document.querySelector("h1").textContent === "완성했어요!"`);
+  assert.equal(fs.readdirSync(album).length, albumFiles.length + 2);
+
   // 목록에 나오고, 모두 원래대로 돌아가는지
   await press("꾸민 폴더 보기");
-  await until(`document.querySelectorAll(".item").length === 2`);
+  await until(`document.querySelectorAll(".item").length === 3`);
   await click(".gear");
   await press("모두 원래대로");
   await press("한 번 더 누르면 돌려요");
-  await until(`document.querySelector("#toast.show")?.textContent.includes("2개를 원래대로")`);
+  await until(`document.querySelector("#toast.show")?.textContent.includes("3개를 원래대로")`);
   for (const folder of folders) assert.deepEqual(fs.readdirSync(folder), []);
+  assert.deepEqual(fs.readdirSync(album).sort(), albumFiles);
   console.log(`버전 ${version}: 모두 잘 돼요`);
 } finally {
   app.kill();

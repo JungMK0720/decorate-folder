@@ -127,7 +127,7 @@ export async function paint(canvas: HTMLCanvasElement, design: Design) {
   if (!only || !picture) drawFolder(c, design.color);
   if (!picture) return;
 
-  const box = (only ? 490 : 290) * design.scale;
+  const box = (only ? 512 : 290) * design.scale;
   c.translate(256 + design.x, (only ? 256 : 296) + design.y);
   if (image) {
     const fit = box / Math.max(image.naturalWidth, image.naturalHeight);
@@ -139,7 +139,7 @@ export async function paint(canvas: HTMLCanvasElement, design: Design) {
     const m = c.measureText(picture.text);
     const [w, h] = [m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent];
     if (!w || !h) return;
-    const fit = (box * (only ? 1 : 0.84)) / Math.max(w, h);
+    const fit = (box * (only ? 0.95 : 0.84)) / Math.max(w, h);
     c.scale(fit, fit);
     c.fillText(picture.text, m.actualBoundingBoxLeft - w / 2, m.actualBoundingBoxAscent - h / 2);
   }

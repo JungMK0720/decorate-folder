@@ -132,15 +132,15 @@ pub fn restore(folder: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// 바뀐 아이콘이 보이도록, 폴더가 선택된 채로 탐색기를 연다.
-pub fn show(folder: &Path) -> Result<(), String> {
-    if !folder.is_absolute() || !folder.is_dir() {
+/// 폴더나 파일이 선택된 채로 탐색기를 연다. 폴더면 바뀐 아이콘이 바로 보인다.
+pub fn show(path: &Path) -> Result<(), String> {
+    if !path.is_absolute() || !path.exists() {
         return Err("errNotFolder".into());
     }
     let windows = std::env::var_os("SystemRoot").ok_or("errNotFolder")?;
     // Windows 경로에는 따옴표가 들어갈 수 없으므로 이렇게 감싸면 안전하다
     let mut select = std::ffi::OsString::from("/select,\"");
-    select.push(folder);
+    select.push(path);
     select.push("\"");
     std::process::Command::new(Path::new(&windows).join("explorer.exe"))
         .raw_arg(select)

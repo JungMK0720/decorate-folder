@@ -3,19 +3,20 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { open } from "@tauri-apps/plugin-dialog";
+import { open, type OpenDialogOptions } from "@tauri-apps/plugin-dialog";
 import logo from "./assets/logo.svg?raw";
 import {
   type Buddy, COLORS, type Design, dogUrl, EMOJI, loadImage, paint, type Picture, plain, recommended, saveDesign, savedDesigns, toPng, writeDesigns,
 } from "./designs";
 import { type Key, type Language, reason, setLanguage, t } from "./text";
 
-type Screen = "choose" | "tutorial" | "home" | "edit" | "done" | "list" | "settings" | "license";
+type Screen = "choose" | "tutorial" | "home" | "edit" | "done" | "list" | "make" | "settings" | "license";
 type Tab = "tabRecommend" | "tabColor" | "tabEmoji" | "tabPhoto" | "tabMine";
 type Photo = Extract<Picture, { kind: "photo" }>;
 interface Target { folder: string; styled: boolean; error: string | null }
 interface Outcome { folder: string; error: string | null }
 interface Styled { folder: string; icon: string }
+interface Job { picture: string; ico: string }
 
 const NOTICE = `폴더 꾸미기 (Decorate Folder)
 Copyright (C) 2026 JungMK0720
@@ -50,6 +51,8 @@ const state = {
   tab: "tabRecommend" as Tab,
   adjusting: false,
   photo: null as Photo | null,
+  /** ICO 파일처럼 이미 아이콘이라 폴더에 얹지 않고 쓸 그림인가 */
+  photoOnly: false,
   done: [] as string[],
 };
 
@@ -197,7 +200,17 @@ const screens: Record<Screen, () => Child[]> = {
   home: () => [
     header(goList(), goSettings()),
     el("main", { className: "top" }, el("div", { className: "zone" },
-      dog("jump", "bob"), el("h1", {}, t("homeTitle")), el("p", {}, t(state.photo ? "pictureFirst" : "homeDesc")), button(t("homePick"), () => void work(pickFolders)))),
+      dog("jump", "bob"), el("h1", {}, t("homeTitle")), el("p", {}, t(state.photo ? "pictureFirst" : "homeDesc")),
+      button(t("homePick"), () => void work(pickFolders)), button(t("makeTitle"), () => go("make"), "link"))),
+  ],
+
+  make: () => [
+    header(goBack(() => "home")),
+    el("main", { className: "top" }, el("div", { className: "zone", id: "make" },
+      dog("face", "bob"), el("h1", {}, t("makeTitle")), el("p", {}, t("makeDesc")),
+      el("div", { className: "actions" },
+        button(t("photoPick"), () => pickIcos({ filters: [{ name: t("tabPhoto"), extensions: EXTENSIONS.filter((x) => x !== "ico") }] })),
+        button(t("homePick"), () => pickIcos({ directory: true }), "btn ghost")))),
   ],
 
   edit() {
@@ -216,7 +229,7 @@ const screens: Record<Screen, () => Child[]> = {
       applyButton.disabled = !state.chosen;
       applyButton.title = state.chosen ? "" : t("chooseFirst");
       if (!state.chosen && state.icon) void showIcon(canvas, state.icon);
-      else void paint(canvas, state.design).catch(() => toast(t("badImage")));
+      else void paint(canvas, state.design).catch(() => toast(t("errPicture")));
     };
     const change = (part: Partial<Design>) => {
       Object.assign(state.design, part);
@@ -239,7 +252,7 @@ const screens: Record<Screen, () => Child[]> = {
       tabs.hidden = state.adjusting;
       title.hidden = !state.adjusting;
       adjust.textContent = t(state.adjusting ? "adjustDone" : "adjust");
-      body.replaceChildren(state.adjusting ? adjustPanel(change, fill) : tabPanel(change, fill));
+      keepFocus(body, () => body.replaceChildren(state.adjusting ? adjustPanel(change, fill) : tabPanel(change, fill)));
     };
     const styled = targets.filter((x) => x.styled).map((x) => x.folder);
     const restore = !!styled.length && button(t("restore"), () => void work(() => restoreFolders(styled, "home")), "btn ghost");
@@ -259,7 +272,7 @@ const screens: Record<Screen, () => Child[]> = {
       el("div", { className: "practice" }, folderCanvas(580, state.design), dog("jump", "bob")),
       el("h1", {}, t("doneTitle")), el("p", {}, t("doneDesc", { n: state.done.length })),
       el("div", { className: "actions" },
-        button(t("doneShow"), () => void work(() => invoke("show_folder", { folder: state.done[0] })), "btn ghost"),
+        button(t("doneShow"), () => void work(() => invoke("show", { path: state.done[0] })), "btn ghost"),
         button(t("doneAgain"), () => go("home")))),
   ],
 
@@ -270,7 +283,7 @@ const screens: Record<Screen, () => Child[]> = {
       else box.replaceChildren(...folders.map(({ folder, icon }) => el("div", { className: "item" },
         el("img", { src: icon, alt: "" }),
         el("div", { className: "name", title: folder }, el("b", {}, nameOf(folder)), el("small", {}, folder)),
-        button(t("doneShow"), () => void work(() => invoke("show_folder", { folder })), "btn ghost small"),
+        button(t("doneShow"), () => void work(() => invoke("show", { path: folder })), "btn ghost small"),
         button(t("listChange"), () => void work(() => receive([folder])), "btn ghost small"),
         button(t("restore"), () => void work(() => restoreFolders([folder], "list")), "btn ghost small"))));
     }, (error) => toast(reason(error)));
@@ -329,11 +342,18 @@ function go(screen: Screen) {
   const same = state.screen === screen;
   state.screen = screen;
   const app = $("app");
-  const focused = same ? [...app.querySelectorAll("button, input")].indexOf(document.activeElement as Element) : -1;
   app.className = same ? "" : "enter";
-  app.replaceChildren(...(screens[screen]().filter(Boolean) as Node[]));
-  // 설정을 바꿔 같은 화면을 다시 그렸으면 누르던 자리를 지킨다
-  if (focused >= 0) (app.querySelectorAll("button, input")[focused] as HTMLElement | undefined)?.focus();
+  const draw = () => app.replaceChildren(...(screens[screen]().filter(Boolean) as Node[]));
+  if (same) keepFocus(app, draw);
+  else draw();
+}
+
+/** 같은 내용을 다시 그릴 때 누르던 자리를 지킨다. */
+function keepFocus(box: Element, draw: () => void) {
+  const items = () => [...box.querySelectorAll<HTMLElement>("button, input")];
+  const at = items().indexOf(document.activeElement as HTMLElement);
+  draw();
+  items()[at]?.focus();
 }
 
 function card(who: Buddy) {
@@ -363,22 +383,27 @@ function tabPanel(change: Change, refill: () => void): Node {
   }
   if (tab === "tabEmoji") {
     const own = el("input", { type: "text", maxLength: 12, placeholder: t("emojiOwn"), "aria-label": t("emojiOwn"), value: "" });
-    own.oninput = () => own.value.trim() && change({ picture: { kind: "emoji", text: own.value.trim() } });
+    own.oninput = () => own.value.trim() && change({ picture: { kind: "emoji", text: own.value.trim() }, only: false });
     return el("div", { className: "stack" }, own, grid(...EMOJI.map((text) => {
       const picture: Picture = { kind: "emoji", text };
-      return cell(plain(design.color, picture), "", samePicture(picture), () => change({ picture }), text);
+      return cell(plain(design.color, picture), "", samePicture(picture), () => change({ picture, only: false }), text);
     })));
   }
   if (tab === "tabPhoto") {
-    const pick = button(t(state.photo ? "photoOther" : "photoPick"), () => void work(async () => {
-      const path = await open({ filters: [{ name: t("tabPhoto"), extensions: EXTENSIONS }] });
-      if (path) await usePhoto(path);
-    }), state.photo ? "btn ghost" : "btn");
-    if (!state.photo) return el("div", { className: "stack middle" }, dog("face"), pick, el("p", {}, t("photoDesc")));
     const { photo } = state;
+    const pick = button(t(photo ? "photoOther" : "photoPick"), () => void work(async () => {
+      const path = await open({ filters: [{ name: t("tabPhoto"), extensions: EXTENSIONS }] });
+      if (!path) return;
+      await loadPhoto(path);
+      putPhoto();
+      go("edit");
+    }), photo ? "btn ghost" : "btn");
+    if (!photo) return el("div", { className: "stack middle" }, dog("face"), pick, el("p", {}, t("photoDesc")));
+    const way = (only: boolean, label: Key) =>
+      cell({ ...plain(design.color, photo), only }, t(label), design.picture === photo && design.only === only, () => change({ picture: photo, only, x: 0, y: 0, scale: 1 }));
     return el("div", { className: "stack" },
-      el("div", { className: "grid" }, cell(plain(design.color, photo), t("dPhoto"), design.picture?.kind === "photo", () => { change({ picture: photo }); refill(); })),
-      photoOptions(change), pick, el("p", {}, t("photoDesc")));
+      el("div", { className: "grid ways" }, way(false, "photoOnFolder"), way(true, "photoAsFolder")),
+      backgroundToggle(photo, change, refill), pick, el("p", {}, t("photoDesc")));
   }
 
   const mine = savedDesigns();
@@ -396,18 +421,17 @@ function colorInput(change: Change) {
   return el("label", { className: "custom" }, input, t("customColor"));
 }
 
-const photoOptions = (change: Change) => {
-  const picture = state.design.picture;
-  return el("div", {},
-    picture?.kind === "photo" && !!picture.cleaned && toggle(t("removeBackground"), picture.clean, (clean) => {
-      state.photo = { ...picture, clean };
-      change({ picture: state.photo });
-    }),
-    !!picture && toggle(t("pictureOnly"), state.design.only, (only) => change({ only, x: 0, y: 0 })));
-};
+const backgroundToggle = (photo: Photo, change: Change, refill: () => void) =>
+  !!photo.cleaned && toggle(t("removeBackground"), photo.clean, (clean) => {
+    const used = state.design.picture === photo;
+    state.photo = { ...photo, clean };
+    if (used) change({ picture: state.photo });
+    refill();
+  });
 
 function adjustPanel(change: Change, refill: () => void): Node {
   const { design } = state;
+  const { picture } = design;
   const swatches = Object.entries(COLORS).map(([key, color]) => {
     const node = button("", () => { change({ color }); refill(); }, design.color === color ? "swatch on" : "swatch");
     node.style.background = color;
@@ -420,9 +444,10 @@ function adjustPanel(change: Change, refill: () => void): Node {
   return el("div", { className: "stack" },
     el("div", { className: "row" }, t("folderColor"), el("div", { className: "swatches" }, ...swatches)),
     colorInput(change),
-    !!design.picture && el("label", { className: "row" }, t("stickerSize"), size),
-    !!design.picture && el("div", { className: "row" }, t("bubbleDrag"), button(t("center"), () => change({ x: 0, y: 0 }), "btn ghost small")),
-    photoOptions(change),
+    !!picture && el("label", { className: "row" }, t("stickerSize"), size),
+    !!picture && el("div", { className: "row" }, t("bubbleDrag"), button(t("center"), () => change({ x: 0, y: 0 }), "btn ghost small")),
+    picture?.kind === "photo" && backgroundToggle(picture, change, refill),
+    !!picture && toggle(t("pictureOnly"), design.only, (only) => change({ only, x: 0, y: 0 })),
     state.chosen && button(t("saveMine"), () => void work(async () => toast(t((await saveDesign(state.design)) ? "saved" : "saveFull"))), "btn ghost"));
 }
 
@@ -471,22 +496,16 @@ async function pickFolders() {
 }
 
 async function loadPhoto(path: string) {
-  let photo: { original: string; cleaned: string | null };
-  try {
-    photo = await invoke("open_photo", { path });
-  } catch {
-    throw t("badImage");
-  }
-  state.photo = { kind: "photo", ...photo, clean: !!photo.cleaned };
+  const photo = await invoke<{ original: string; cleaned: string | null }>("open_photo", { path });
+  state.photoOnly = /\.ico$/i.test(path);
+  state.photo = { kind: "photo", ...photo, clean: !state.photoOnly && !!photo.cleaned };
 }
 
-async function usePhoto(path: string) {
-  await loadPhoto(path);
-  Object.assign(state.design, { picture: state.photo, x: 0, y: 0, scale: 1 });
-  state.chosen = true;
-  state.tab = "tabPhoto";
-  state.adjusting = false;
-  go("edit");
+/** 불러온 그림을 지금 디자인에 쓴다. */
+function putPhoto() {
+  const { design, photo, photoOnly } = state;
+  Object.assign(design, { picture: photo, x: 0, y: 0, scale: 1, only: design.only || photoOnly });
+  Object.assign(state, { chosen: true, tab: "tabPhoto", adjusting: false });
 }
 
 /** 창에 놓았거나 고른 폴더와 그림을 받는다. */
@@ -507,10 +526,7 @@ async function receive(paths: string[]) {
   if (image) await loadPhoto(image);
   if (!good.length && !editing) return image ? go("home") : undefined;
   // 홈에서 먼저 놓아 둔 그림도 여기서 쓴다
-  if (state.photo && (image || !editing)) {
-    Object.assign(state.design, { picture: state.photo, x: 0, y: 0, scale: 1 });
-    Object.assign(state, { chosen: true, tab: "tabPhoto", adjusting: false });
-  }
+  if (state.photo && (image || !editing)) putPhoto();
   go("edit");
 }
 
@@ -545,6 +561,53 @@ async function restoreAll() {
   const folders = (await invoke<Styled[]>("styled_folders")).map((x) => x.folder);
   if (folders.length) await restoreFolders(folders, "settings");
   else toast(t("listEmpty"));
+}
+
+// ── ICO 파일 만들기 ──
+
+const pickIcos = (options: OpenDialogOptions) => void work(async () => {
+  const paths = await open({ ...options, multiple: true });
+  if (paths?.length) await makeIcos(paths);
+});
+
+/** 그림을 하나씩 바꾼다. 화면을 나가면 거기서 멈춘다. */
+async function makeIcos(paths: string[]) {
+  const zone = $("make");
+  const jobs = await invoke<Job[]>("plan_icos", { paths });
+  if (!jobs.length) return toast(t("makeNothing"));
+
+  const bar = el("progress", { max: jobs.length, value: 0, "aria-label": t("makeWorking") });
+  const count = el("p");
+  zone.replaceChildren(dog("right", "bob"), el("h1", {}, t("makeWorking")), bar, count);
+  const made: string[] = [];
+  const failed: string[] = [];
+  let why = "";
+  for (const job of jobs) {
+    if (!zone.isConnected) break;
+    count.textContent = `${bar.value + 1} / ${jobs.length}`;
+    try {
+      await invoke("make_ico", { job });
+      made.push(job.ico);
+    } catch (error) {
+      failed.push(nameOf(job.picture));
+      why = reason(error);
+    }
+    bar.value++;
+  }
+
+  // 모두 안 됐으면 까닭을, 몇 개만 안 됐으면 그 그림의 이름을 알린다
+  if (made.length) why = failed.length > 1 ? t("moreFolders", { name: failed[0], n: failed.length - 1 }) : failed[0];
+  const problem = failed.length ? t("failed", { n: failed.length, why }) : "";
+  const done = t("makeDone", { n: made.length });
+  if (zone.isConnected && made.length) {
+    return zone.replaceChildren(
+      dog("jump", "bob"), el("h1", {}, done), el("p", {}, t("makeWhere", { name: made[0].split(/[\\/]/).at(-2)! })), problem && el("p", {}, problem),
+      el("div", { className: "actions" },
+        button(t("doneShow"), () => void work(() => invoke("show", { path: made[0] })), "btn ghost"),
+        button(t("makeAgain"), () => go("make"))));
+  }
+  if (zone.isConnected) go("make");
+  if (problem || made.length) toast(problem || done);
 }
 
 // ── 설정 ──
@@ -583,7 +646,7 @@ async function start() {
   await getCurrentWebview().onDragDropEvent(({ payload }) => {
     const ready = state.screen !== "choose" && !busy;
     if (payload.type !== "over") $("drop").hidden = payload.type !== "enter" || !ready;
-    if (payload.type === "drop" && ready) void work(() => receive(payload.paths));
+    if (payload.type === "drop" && ready) void work(() => (state.screen === "make" ? makeIcos : receive)(payload.paths));
   });
   try {
     await matchWindow();

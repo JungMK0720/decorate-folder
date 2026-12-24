@@ -2,7 +2,9 @@
 
 use image::codecs::ico::{IcoEncoder, IcoFrame};
 use image::imageops::{self, FilterType};
-use image::{DynamicImage, ExtendedColorType, ImageDecoder, ImageReader, Limits, Rgba, RgbaImage};
+use image::{
+    DynamicImage, ExtendedColorType, ImageDecoder, ImageReader, ImageResult, Limits, Rgba, RgbaImage,
+};
 use std::io::Cursor;
 use std::path::Path;
 
@@ -25,26 +27,51 @@ pub struct Source {
 
 impl Source {
     pub fn open(path: &Path) -> Result<Self, String> {
-        let mut reader =
-            ImageReader::open(path).and_then(|r| r.with_guessed_format()).map_err(|e| e.to_string())?;
-        let mut limits = Limits::default();
-        limits.max_image_width = Some(20_000);
-        limits.max_image_height = Some(20_000);
-        limits.max_alloc = Some(1024 * 1024 * 1024);
-        reader.limits(limits);
-        let mut decoder = reader.into_decoder().map_err(|e| e.to_string())?;
-        let orientation = decoder.orientation().map_err(|e| e.to_string())?;
-        let mut image = DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
-        image.apply_orientation(orientation);
-        Ok(Self::new(image.into_rgba8()))
+        open(path).map(Self::new)
     }
 
-    pub fn new(image: RgbaImage) -> Self {
-        let (w, h) = image.dimensions();
-        let original = if w.max(h) > WORK { fit(&image, WORK) } else { image };
+    fn new(original: RgbaImage) -> Self {
         let cleaned = remove_uniform_background(&original);
         Self { original, cleaned }
     }
+}
+
+/// 사진을 똑바로 돌려 읽고, 크면 [`WORK`]까지 줄인다.
+pub fn open(path: &Path) -> Result<RgbaImage, String> {
+    decode(path).map(|image| shrink(image.into_rgba8())).map_err(|_| "errPicture".into())
+}
+
+fn decode(path: &Path) -> ImageResult<DynamicImage> {
+    let mut reader = ImageReader::open(path)?.with_guessed_format()?;
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(20_000);
+    limits.max_image_height = Some(20_000);
+    limits.max_alloc = Some(1024 * 1024 * 1024);
+    reader.limits(limits);
+    let mut decoder = reader.into_decoder()?;
+    let orientation = decoder.orientation()?;
+    let mut image = DynamicImage::from_decoder(decoder)?;
+    // 큰 사진은 빠른 방법으로 먼저 대강 줄여 시간과 메모리를 아낀다. 투명한 곳에 숨은 색은 번지므로 뺀다.
+    if !image.color().has_alpha() && image.width().max(image.height()) > WORK * 3 {
+        image = image.thumbnail(WORK * 2, WORK * 2);
+    }
+    image.apply_orientation(orientation);
+    Ok(image)
+}
+
+/// 이름만 보고 읽을 수 있는 그림인지 가린다.
+pub fn is_picture(path: &Path) -> bool {
+    let extension = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
+    EXTENSIONS.contains(&extension.as_str())
+}
+
+/// 비율을 지키며 정사각형 가운데에 놓는다. 남는 곳은 투명하다.
+pub fn square(image: &RgbaImage) -> RgbaImage {
+    let (w, h) = image.dimensions();
+    let side = w.max(h);
+    let mut out = RgbaImage::new(side, side);
+    imageops::replace(&mut out, image, ((side - w) / 2).into(), ((side - h) / 2).into());
+    out
 }
 
 /// 화면이 보낸 완성 그림(PNG)을 읽는다.
@@ -63,10 +90,12 @@ pub fn read_master(png: &[u8]) -> Result<RgbaImage, String> {
 }
 
 pub fn encode_ico(master: &RgbaImage) -> Result<Vec<u8>, String> {
+    // 큰 그림에서 매번 줄이면 느리므로, 가장 큰 크기를 만든 뒤 나머지는 거기서 줄인다
+    let largest = resize(master, SIZES[0], SIZES[0]);
     let frames = SIZES
         .iter()
         .map(|&size| {
-            let small = resize(master, size, size);
+            let small = resize(&largest, size, size);
             IcoFrame::as_png(small.as_raw(), size, size, ExtendedColorType::Rgba8)
         })
         .collect::<Result<Vec<_>, _>>()
@@ -84,11 +113,14 @@ pub fn encode_png(image: &RgbaImage) -> Result<Vec<u8>, String> {
 
 // ---- 크기 바꾸기 ----
 
-fn fit(image: &RgbaImage, max: u32) -> RgbaImage {
+fn shrink(image: RgbaImage) -> RgbaImage {
     let (w, h) = image.dimensions();
-    let ratio = max as f32 / w.max(h) as f32;
+    if w.max(h) <= WORK {
+        return image;
+    }
+    let ratio = WORK as f32 / w.max(h) as f32;
     let size = |v: u32| ((v as f32 * ratio).round() as u32).max(1);
-    resize(image, size(w), size(h))
+    resize(&image, size(w), size(h))
 }
 
 /// 투명한 픽셀에 남은 색이 가장자리로 번지지 않도록 알파를 곱한 채로 줄인다.
@@ -178,6 +210,7 @@ fn trim(image: &RgbaImage) -> RgbaImage {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use image::{codecs::jpeg::JpegEncoder, ImageEncoder, RgbImage};
 
     const WHITE: Rgba<u8> = Rgba([255, 255, 255, 255]);
 
@@ -216,8 +249,7 @@ mod tests {
 
     #[test]
     fn shrinks_big_pictures_keeping_ratio_and_color() {
-        let wide = RgbaImage::from_pixel(1536, 768, Rgba([255, 0, 0, 255]));
-        let small = Source::new(wide).original;
+        let small = shrink(RgbaImage::from_pixel(1536, 768, Rgba([255, 0, 0, 255])));
         assert_eq!(small.dimensions(), (768, 384));
         assert_eq!(small.get_pixel(300, 200), &Rgba([255, 0, 0, 255]));
     }
@@ -270,5 +302,24 @@ mod tests {
         let broken = dir.path().join("a.png");
         std::fs::write(&broken, b"not an image").unwrap();
         assert!(Source::open(&broken).is_err());
+    }
+
+    #[test]
+    fn big_phone_photos_stand_upright() {
+        // 폰을 세워 찍은 사진은 누운 채 저장되고, 시계 방향으로 돌려 보라는 표시(6)가 붙는다
+        let mark = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
+        let lying = RgbImage::from_fn(3000, 1500, |x, _| {
+            image::Rgb(if x < 1500 { [220, 0, 0] } else { [0, 0, 220] })
+        });
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("사진.jpg");
+        let mut encoder = JpegEncoder::new(std::fs::File::create(&path).unwrap());
+        encoder.set_exif_metadata(mark.to_vec()).unwrap();
+        encoder.encode_image(&lying).unwrap();
+
+        let photo = open(&path).unwrap();
+        assert_eq!(photo.dimensions(), (384, 768));
+        let near = |y: u32, color: [f32; 3]| distance(rgb(photo.get_pixel(192, y)), color) < 10.0;
+        assert!(near(100, [220.0, 0.0, 0.0]) && near(667, [0.0, 0.0, 220.0]));
     }
 }
