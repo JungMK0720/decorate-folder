@@ -1,60 +1,125 @@
-// 화면에 나오는 글은 모두 여기에 두 언어로 적는다.
+// 화면에 나오는 글은 모두 여기에 [한국어, 영어]로 적는다. err로 시작하는 것은 Rust가 보내는 이름이다.
 const texts = {
-  dropImage: ["그림을 끌어다 놓으세요", "Drop a picture here"],
-  dropHint: ["또는 눌러서 고르기", "or click to choose one"],
-  dropHere: ["그림이나 폴더를 놓으세요", "Drop pictures or folders"],
-  realSize: ["실제 크기", "Actual size"],
-  styleFolder: ["폴더에 얹기", "On a folder"],
-  stylePlain: ["그림만", "Picture only"],
-  customColor: ["다른 색 고르기", "Pick another color"],
-  size: ["그림 크기", "Picture size"],
-  removeBackground: ["배경 지우기", "Remove background"],
-  targets: ["바꿀 폴더", "Folders"],
-  styled: ["바꾼 폴더", "Changed"],
-  addFolder: ["폴더 추가", "Add folders"],
-  noTargets: ["아이콘을 바꿀 폴더를 끌어다 놓으세요.", "Drop the folders you want to change."],
-  noStyled: ["아직 바꾼 폴더가 없습니다.", "No folders changed yet."],
-  apply: ["아이콘 적용", "Apply icon"],
-  restore: ["원래대로", "Restore"],
-  restoreAll: ["모두 원래대로", "Restore all"],
-  confirmAll: ["한 번 더 누르면 모두 되돌립니다", "Click again to restore all"],
-  remove: ["목록에서 빼기", "Remove from list"],
-  applied: ["{n}개 폴더에 적용했습니다. 바로 안 보이면 F5를 눌러 보세요.", "Applied to {n} folder(s). Press F5 if you don't see it yet."],
-  restored: ["{n}개 폴더를 되돌렸습니다.", "Restored {n} folder(s)."],
-  failed: ["{n}개는 바꾸지 못했습니다: {why}", "{n} failed: {why}"],
-  badImage: ["이 그림은 열 수 없습니다. PNG, JPG, GIF, BMP, WebP, ICO를 쓸 수 있습니다.", "Can't open this picture. PNG, JPG, GIF, BMP, WebP and ICO are supported."],
-  nothingUseful: ["그림이나 폴더만 놓을 수 있습니다.", "Only pictures and folders can be dropped."],
-  "not-folder": ["폴더를 찾을 수 없습니다", "folder not found"],
-  "drive-root": ["드라이브 전체는 바꿀 수 없습니다", "drives can't be changed"],
-  "system-folder": ["Windows가 쓰는 폴더입니다", "this folder belongs to Windows"],
-  "not-ours": ["이 앱으로 바꾼 폴더가 아닙니다", "not changed with this app"],
+  appName: ["폴더 꾸미기", "Decorate Folder"],
+  chooseFirst: ["먼저 디자인을 골라 주세요", "Pick a design first"],
+  noPicture: ["그림 빼기", "No picture"],
+  cYellow: ["노랑", "Yellow"],
+  cCoral: ["코랄", "Coral"],
+  cMint: ["민트", "Mint"],
+  cSky: ["하늘", "Sky"],
+  cViolet: ["보라", "Violet"],
+  cChoco: ["초코", "Choco"],
+  cPink: ["분홍", "Pink"],
+  chooseTitle: ["함께할 강아지를 골라요", "Pick your puppy buddy"],
+  chooseDesc: ["설정에서 언제든 바꿀 수 있어요.", "You can switch anytime in Settings."],
+  poodle: ["푸들", "Poodle"],
+  poodleHello: ["만나서 반가워요. 곁에서 차근차근 도울게요.", "Nice to meet you. I'll help you step by step."],
+  maltese: ["말티즈", "Maltese"],
+  malteseHello: ["어서 와요! 심심한 폴더들 같이 꾸며 볼까요?", "Welcome! Shall we dress up those plain folders?"],
+  chooseGo: ["함께 시작해요", "Let's start"],
+  tutorialTitle: ["연습 폴더에 옷을 입혀 봐요", "Try dressing up a practice folder"],
+  tutorialDesc: ["안심해요. 진짜 폴더는 바뀌지 않아요.", "Don't worry, your real folders stay untouched."],
+  tutorialPick: ["하나 골라서 눌러 봐요!", "Click one to try it on!"],
+  tutorialNice: ["잘 어울려요! 언제든 원래대로 돌릴 수 있어요.", "Looks lovely! You can reset it anytime."],
+  tutorialGo: ["내 폴더 꾸미러 가기", "Decorate my folders"],
+  skip: ["건너뛰기", "Skip"],
+  homeTitle: ["꾸밀 폴더를 여기에 놓아요", "Drop a folder here"],
+  homeDesc: ["폴더를 끌어다 놓거나 아래에서 골라요.", "Drag a folder in, or pick one below."],
+  homePick: ["폴더 고르기", "Pick folder"],
+  dropHere: ["여기에 놓아요", "Drop it here"],
+  pictureFirst: ["그림은 챙겨 뒀어요. 이제 꾸밀 폴더를 놓아요.", "Got your picture. Now drop a folder to decorate."],
+  listLink: ["꾸민 폴더 보기", "Decorated folders"],
+  settings: ["설정", "Settings"],
+  back: ["돌아가기", "Back"],
+  tabRecommend: ["추천", "Picks"],
+  tabColor: ["색상", "Color"],
+  tabEmoji: ["이모지", "Emoji"],
+  tabPhoto: ["사진", "Photo"],
+  tabMine: ["내 디자인", "My designs"],
+  adjust: ["자세히 조절", "Adjust"],
+  adjustDone: ["조절 끝내기", "Done"],
+  apply: ["적용하기", "Apply"],
+  restore: ["원래대로", "Reset"],
+  moreFolders: ["{name} 외 {n}개", "{name} +{n} more"],
+  bubblePoodle: ["마음에 드는 걸 골라요. 잘 어울릴 거예요.", "Pick what you like. It'll look great."],
+  bubbleMaltese: ["이건 어때요? 이것저것 눌러 봐요!", "How about this one? Try clicking around!"],
+  bubbleDrag: ["폴더 위 그림을 끌어 옮길 수 있어요.", "You can drag the picture around on the folder."],
+  folderColor: ["폴더 색", "Folder color"],
+  customColor: ["다른 색 고르기", "Pick a color"],
+  stickerSize: ["그림 크기", "Picture size"],
+  center: ["가운데로", "Center"],
+  removeBackground: ["사진 배경 지우기", "Remove background"],
+  pictureOnly: ["폴더 없이 그림만", "Picture only"],
+  saveMine: ["내 디자인 저장", "Save design"],
+  saved: ["내 디자인에 저장했어요.", "Saved to My designs."],
+  saveFull: ["저장할 자리가 가득 찼어요. 안 쓰는 디자인을 지워 주세요.", "Your list is full. Please remove an old design first."],
+  mineEmpty: ["아직 저장한 디자인이 없어요.", "No saved designs yet."],
+  remove: ["지우기", "Remove"],
+  photoPick: ["내 사진 고르기", "Pick photo"],
+  photoDesc: ["사진을 창에 끌어다 놓아도 돼요.", "You can also drop a photo right here."],
+  photoOther: ["다른 사진 고르기", "Another photo"],
+  emojiOwn: ["직접 입력 (글자도 돼요)", "Type your own (letters work too)"],
+  doneTitle: ["완성했어요!", "All done!"],
+  doneDesc: ["폴더 {n}개를 꾸몄어요. 바로 안 보이면 F5를 눌러 봐요.", "Decorated {n}. Press F5 if it doesn't show right away."],
+  doneShow: ["폴더 보러 가기", "Open folder"],
+  doneAgain: ["다른 폴더 꾸미기", "Decorate another"],
+  listTitle: ["꾸민 폴더", "Decorated folders"],
+  listEmpty: ["아직 꾸민 폴더가 없어요.", "No decorated folders yet."],
+  listChange: ["다시 꾸미기", "Change"],
+  restored: ["폴더 {n}개를 원래대로 돌렸어요.", "Restored {n} to original."],
+  failed: ["{n}개는 바꾸지 못했어요: {why}", "Couldn't update {n}: {why}"],
+  friend: ["함께하는 강아지", "Puppy buddy"],
+  theme: ["화면 테마", "Theme"],
+  themeSystem: ["시스템 설정", "System"],
+  themeLight: ["밝은 화면", "Light"],
+  themeDark: ["어두운 화면", "Dark"],
+  language: ["언어", "Language"],
+  motion: ["움직임 효과", "Animations"],
+  tutorialAgain: ["연습 다시 보기", "Practice tutorial"],
+  tutorialAgainGo: ["다시 보기", "Replay"],
+  restoreAll: ["모두 원래대로", "Reset all"],
+  restoreAllAsk: ["한 번 더 누르면 돌려요", "Click again to reset"],
+  about: ["버전 {name} · 무료 오픈소스 (GPL-3.0)", "Version {name} · Free open source (GPL-3.0)"],
+  badImage: ["이 그림은 열 수 없어요. PNG, JPG, GIF, BMP, WebP, ICO를 쓸 수 있어요.", "Can't open this image. Try PNG, JPG, GIF, BMP, WebP, or ICO."],
+  nothingUseful: ["폴더나 그림만 놓을 수 있어요.", "Please drop a folder or an image."],
+  errNotFolder: ["폴더를 찾을 수 없어요", "Can't find this folder"],
+  errDriveRoot: ["드라이브 전체는 꾸밀 수 없어요", "Can't decorate a whole drive"],
+  errSystemFolder: ["Windows가 쓰는 폴더예요", "This folder is used by Windows"],
+  errNotOurs: ["이 앱으로 꾸민 폴더가 아니에요", "This folder wasn't decorated here"],
+  dFace: ["방긋", "Smile"],
+  dLeft: ["산책", "Walk"],
+  dRight: ["마중", "Greet"],
+  dJump: ["폴짝", "Hop"],
+  dBack: ["뒷모습", "Back view"],
+  dFront: ["얌전", "Calm"],
+  dPhoto: ["사진", "Photo"],
+  dMusic: ["음악", "Music"],
+  dGame: ["게임", "Game"],
+  dStudy: ["공부", "Study"],
+  dWork: ["일", "Work"],
+  dTravel: ["여행", "Travel"],
+  dFlower: ["꽃", "Flower"],
+  dStar: ["별", "Star"],
+  dHeart: ["하트", "Heart"],
+  dCloud: ["구름", "Cloud"],
 } as const;
 
 export type Key = keyof typeof texts;
+export type Language = "ko" | "en";
 
-const saved = localStorage.getItem("language");
-let index = saved ? Number(saved === "en") : Number(!navigator.language.startsWith("ko"));
+let language: Language = "ko";
+
+export function setLanguage(next: Language) {
+  language = next;
+  document.documentElement.lang = next;
+}
 
 export function t(key: Key, values: Record<string, string | number> = {}): string {
-  return texts[key][index].replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ""));
+  return texts[key][language === "ko" ? 0 : 1].replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ""));
 }
 
 /** Rust가 준 오류. 아는 이름이면 풀어 쓰고, 아니면 Windows가 준 말을 그대로 보인다. */
-export function reason(error: string): string {
-  return error in texts ? t(error as Key) : error;
-}
-
-export function toggleLanguage() {
-  index = 1 - index;
-  localStorage.setItem("language", index ? "en" : "ko");
-}
-
-export function translatePage() {
-  document.documentElement.lang = index ? "en" : "ko";
-  for (const e of document.querySelectorAll<HTMLElement>("[data-t]")) e.textContent = t(e.dataset.t as Key);
-  for (const e of document.querySelectorAll<HTMLElement>("[data-label]")) {
-    e.title = t(e.dataset.label as Key);
-    e.setAttribute("aria-label", e.title);
-  }
-  document.getElementById("language")!.textContent = index ? "한국어" : "English";
+export function reason(error: unknown): string {
+  const name = String(error);
+  return name in texts ? t(name as Key) : name;
 }

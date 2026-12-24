@@ -1,16 +1,26 @@
+<p align="center"><img src="docs/screen.png" width="720" alt="폴더 꾸미기 화면"></p>
+
 # 폴더 꾸미기 (Decorate Folder)
 
-내 그림으로 폴더 아이콘을 바꾸는 무료 오픈소스 Windows 앱입니다. 아직 개발 중이라 내려받을 수 있는 파일은 없습니다.
+푸들과 말티즈가 도와주는 Windows 폴더 아이콘 꾸미기 앱이에요. 폴더를 창에 올려놓고 원하는 디자인을 골라 적용하면 끝이에요. 아직 개발 중이라 내려받을 수 있는 파일은 없어요.
 
-*A free, open-source Windows app that turns your own pictures into folder icons. Still in development; no download yet.*
+- 푸들과 말티즈 중 좋아하는 강아지를 고르고 언제든 바꿀 수 있어요.
+- 색, 이모지, 글자, 내 사진으로 꾸미고 디자인을 저장해 둘 수 있어요.
+- 여러 폴더를 한 번에 꾸밀 수 있어요.
+- 원할 때 언제든 원래 폴더 모습으로 되돌릴 수 있어요.
+- 인터넷 연결 없이 내 PC 안에서만 처리해요.
 
-## 할 수 있는 일
+## English
 
-- 그림과 폴더를 창에 끌어다 놓고 **아이콘 적용**을 누르면 끝납니다. 여러 폴더를 한 번에 바꿀 수 있습니다.
-- 폴더 모양 위에 그림을 얹거나 그림만 아이콘으로 쓸 수 있고, 폴더 색과 그림 크기를 고를 수 있습니다.
-- 단색 배경은 자동으로 지웁니다.
-- 언제든 **원래대로** 되돌릴 수 있습니다.
-- 인터넷에 접속하지 않으며, 그림은 내 PC에서만 처리합니다.
+A friendly Windows app where a poodle and a maltese help you decorate your folder icons. Drop a folder into the window, pick a design, and click apply to finish. Still in development, so there is no download yet.
+
+- Choose between a poodle and a maltese, and switch anytime.
+- Decorate folders with colors, emoji, text, or your own photos, and save your designs.
+- Decorate multiple folders all at once.
+- Restore any folder back to its original look anytime.
+- Everything runs locally on your PC with no internet connection needed.
+
+## 폴더에 남는 것
 
 아이콘은 바꾼 폴더 안에 숨김 파일(`.decorate-folder-*.ico`, `desktop.ini`)로 저장합니다. 그래서 폴더를 옮겨도 아이콘이 유지되고, 되돌리면 앱이 만든 파일은 지워집니다.
 
@@ -29,4 +39,4 @@ npm run tauri build
 
 ## 라이선스
 
-GPL-3.0 ([LICENSE](LICENSE))
+GPL-3.0 ([LICENSE](LICENSE)). 글꼴 Jua는 SIL Open Font License 1.1을 따릅니다([Jua-LICENSE.txt](src/assets/Jua-LICENSE.txt)).

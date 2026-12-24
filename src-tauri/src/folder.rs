@@ -8,6 +8,7 @@ use std::fs;
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::fs::MetadataExt;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::Storage::FileSystem::{
@@ -27,19 +28,19 @@ const ICON_KEYS: [&str; 3] = ["IconResource", "IconFile", "IconIndex"];
 /// 이 폴더에 아이콘을 입혀도 되는지 확인한다.
 pub fn check(folder: &Path) -> Result<(), String> {
     if !folder.is_absolute() || !folder.is_dir() {
-        return Err("not-folder".into());
+        return Err("errNotFolder".into());
     }
     if folder.parent().is_none() {
-        return Err("drive-root".into());
+        return Err("errDriveRoot".into());
     }
     let real = fs::canonicalize(folder).map_err(|e| e.to_string())?;
     if real.parent().is_none() {
-        return Err("drive-root".into());
+        return Err("errDriveRoot".into());
     }
     for name in ["SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramData"] {
         let Some(protected) = std::env::var_os(name) else { continue };
         if fs::canonicalize(protected).is_ok_and(|p| real.starts_with(p)) {
-            return Err("system-folder".into());
+            return Err("errSystemFolder".into());
         }
     }
     Ok(())
@@ -92,11 +93,11 @@ pub fn apply(folder: &Path, ico: &[u8]) -> Result<(), String> {
 
 pub fn restore(folder: &Path) -> Result<(), String> {
     if !folder.is_dir() {
-        return Err("not-folder".into());
+        return Err("errNotFolder".into());
     }
     let ini = Ini::new(folder);
     if ini.get(OURS, "Icon").is_none() {
-        return Err("not-ours".into());
+        return Err("errNotOurs".into());
     }
     let icon = ini.own_icon();
     let read_only = ini.get(OURS, "ReadOnly").as_deref() == Some("1");
@@ -129,6 +130,23 @@ pub fn restore(folder: &Path) -> Result<(), String> {
     }
     notify(folder);
     Ok(())
+}
+
+/// 바뀐 아이콘이 보이도록, 폴더가 선택된 채로 탐색기를 연다.
+pub fn show(folder: &Path) -> Result<(), String> {
+    if !folder.is_absolute() || !folder.is_dir() {
+        return Err("errNotFolder".into());
+    }
+    let windows = std::env::var_os("SystemRoot").ok_or("errNotFolder")?;
+    // Windows 경로에는 따옴표가 들어갈 수 없으므로 이렇게 감싸면 안전하다
+    let mut select = std::ffi::OsString::from("/select,\"");
+    select.push(folder);
+    select.push("\"");
+    std::process::Command::new(Path::new(&windows).join("explorer.exe"))
+        .raw_arg(select)
+        .spawn()
+        .map(drop)
+        .map_err(|e| e.to_string())
 }
 
 /// 이 앱이 입힌 아이콘 파일. 입힌 적이 없으면 `None`.
@@ -312,7 +330,7 @@ mod tests {
         restore(&folder).unwrap();
         assert_eq!(names(&folder), ["keep.txt"]);
         assert_eq!(attributes(&folder).unwrap(), before);
-        assert_eq!(restore(&folder).unwrap_err(), "not-ours");
+        assert_eq!(restore(&folder).unwrap_err(), "errNotOurs");
     }
 
     #[test]
@@ -376,9 +394,9 @@ mod tests {
 
     #[test]
     fn refuses_drives_and_system_folders() {
-        assert_eq!(check(Path::new("C:\\")).unwrap_err(), "drive-root");
+        assert_eq!(check(Path::new("C:\\")).unwrap_err(), "errDriveRoot");
         let windows = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
-        assert_eq!(check(&windows.join("System32")).unwrap_err(), "system-folder");
-        assert_eq!(check(Path::new("relative")).unwrap_err(), "not-folder");
+        assert_eq!(check(&windows.join("System32")).unwrap_err(), "errSystemFolder");
+        assert_eq!(check(Path::new("relative")).unwrap_err(), "errNotFolder");
     }
 }

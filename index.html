@@ -6,45 +6,9 @@
     <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <main>
-      <section class="stage">
-        <button id="pick-image" class="canvas" type="button">
-          <img id="preview" alt="" hidden />
-          <span id="empty"><b data-t="dropImage"></b><span data-t="dropHint"></span></span>
-        </button>
-        <div id="sizes" class="sizes" hidden>
-          <img width="48" height="48" alt="" /><img width="32" height="32" alt="" /><img width="16" height="16" alt="" />
-          <span data-t="realSize"></span>
-        </div>
-        <fieldset id="controls" disabled>
-          <div class="segment" role="group">
-            <label><input type="radio" name="style" value="folder" checked /><span data-t="styleFolder"></span></label>
-            <label><input type="radio" name="style" value="plain" /><span data-t="stylePlain"></span></label>
-          </div>
-          <div id="colors" class="colors">
-            <span id="swatches"></span>
-            <input id="color" type="color" value="#f5b83d" data-label="customColor" />
-          </div>
-          <label class="row"><span data-t="size"></span><input id="scale" type="range" min="30" max="100" value="85" /></label>
-          <label class="row"><span data-t="removeBackground"></span><input id="remove-background" type="checkbox" class="switch" /></label>
-        </fieldset>
-      </section>
-
-      <section class="side">
-        <div class="tabs" role="tablist">
-          <button id="tab-targets" role="tab" aria-selected="true" type="button"><span data-t="targets"></span> <i id="target-count"></i></button>
-          <button id="tab-styled" role="tab" aria-selected="false" type="button"><span data-t="styled"></span> <i id="styled-count"></i></button>
-          <button id="language" type="button"></button>
-        </div>
-        <ul id="list"></ul>
-        <p id="message" role="status"></p>
-        <div class="actions">
-          <button id="add-folder" type="button" data-t="addFolder"></button>
-          <button id="main-action" class="primary" type="button" disabled></button>
-        </div>
-      </section>
-    </main>
-    <div id="drop" hidden><b data-t="dropHere"></b></div>
+    <div id="app"></div>
+    <p id="toast" role="status"></p>
+    <div id="drop" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

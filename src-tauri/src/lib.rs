@@ -4,16 +4,12 @@ pub mod folder;
 pub mod icon;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use icon::{Look, Source};
+use icon::Source;
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager, State};
-
-/// 지금 열어 둔 그림
-#[derive(Default)]
-struct Picture(Mutex<Option<Arc<Source>>>);
 
 /// 폴더 목록 파일을 동시에 고치지 않게 한다
 #[derive(Default)]
@@ -21,14 +17,25 @@ struct ListLock(Mutex<()>);
 
 #[derive(Serialize)]
 struct Dropped {
-    folders: Vec<PathBuf>,
+    folders: Vec<Target>,
     image: Option<PathBuf>,
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Opened {
-    has_background: bool,
+struct Target {
+    folder: PathBuf,
+    /// 이미 이 앱으로 꾸민 폴더인가
+    styled: bool,
+    /// 꾸밀 수 없는 폴더면 그 까닭
+    error: Option<String>,
+}
+
+/// 화면에 바로 쓸 수 있는 그림 주소(data URL)
+#[derive(Serialize)]
+struct Photo {
+    original: String,
+    /// 지울 배경이 없으면 `None`
+    cleaned: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -44,7 +51,7 @@ struct Styled {
     icon: String,
 }
 
-/// 끌어다 놓은 것들을 폴더와 그림으로 나눈다.
+/// 끌어다 놓거나 고른 것들을 폴더와 그림으로 나눈다.
 #[tauri::command(async)]
 fn sort_dropped(paths: Vec<PathBuf>) -> Dropped {
     let (folders, files): (Vec<_>, Vec<_>) = paths.into_iter().partition(|p| p.is_dir());
@@ -52,32 +59,32 @@ fn sort_dropped(paths: Vec<PathBuf>) -> Dropped {
         let extension = p.extension().and_then(|e| e.to_str()).unwrap_or_default().to_lowercase();
         icon::EXTENSIONS.contains(&extension.as_str())
     };
-    Dropped { folders, image: files.into_iter().find(is_image) }
+    let target = |folder: PathBuf| Target {
+        styled: folder::current_icon(&folder).is_some(),
+        error: folder::check(&folder).err(),
+        folder,
+    };
+    Dropped { folders: folders.into_iter().map(target).collect(), image: files.into_iter().find(is_image) }
 }
 
 #[tauri::command(async)]
-fn open_image(path: PathBuf, picture: State<Picture>) -> Result<Opened, String> {
+fn open_photo(path: PathBuf) -> Result<Photo, String> {
     let source = Source::open(&path)?;
-    let has_background = source.has_background();
-    *picture.0.lock().unwrap() = Some(Arc::new(source));
-    Ok(Opened { has_background })
+    let url = |image| Ok::<_, String>(data_url("image/png", &icon::encode_png(image)?));
+    Ok(Photo { original: url(&source.original)?, cleaned: source.cleaned.as_ref().map(url).transpose()? })
 }
 
-#[tauri::command(async)]
-fn preview(look: Look, picture: State<Picture>) -> Result<String, String> {
-    let master = icon::compose(&*current(&picture)?, &look)?;
-    Ok(format!("data:image/png;base64,{}", STANDARD.encode(icon::encode_png(&master)?)))
-}
-
+/// 화면이 그린 그림(`data:image/png;base64,...`)을 폴더들에 입힌다.
 #[tauri::command(async)]
 fn apply(
     folders: Vec<PathBuf>,
-    look: Look,
-    picture: State<Picture>,
+    picture: String,
     lock: State<ListLock>,
     app: AppHandle,
 ) -> Result<Vec<Outcome>, String> {
-    let ico = icon::encode_ico(&icon::compose(&*current(&picture)?, &look)?)?;
+    let base64 = picture.strip_prefix("data:image/png;base64,").ok_or("bad picture")?;
+    let png = STANDARD.decode(base64).map_err(|e| e.to_string())?;
+    let ico = icon::encode_ico(&icon::read_master(&png)?)?;
     let outcomes = run(folders, |f| folder::apply(f, &ico));
     let done: Vec<_> = outcomes.iter().filter(|o| o.error.is_none()).map(|o| o.folder.clone()).collect();
     let _guard = lock.0.lock().unwrap();
@@ -99,6 +106,11 @@ fn restore(folders: Vec<PathBuf>, lock: State<ListLock>, app: AppHandle) -> Vec<
     outcomes
 }
 
+#[tauri::command(async)]
+fn show_folder(folder: PathBuf) -> Result<(), String> {
+    folder::show(&folder)
+}
+
 /// 아이콘을 입힌 폴더들. 지워졌거나 다른 방법으로 되돌린 폴더는 뺀다.
 #[tauri::command(async)]
 fn styled_folders(lock: State<ListLock>, app: AppHandle) -> Vec<Styled> {
@@ -109,7 +121,7 @@ fn styled_folders(lock: State<ListLock>, app: AppHandle) -> Vec<Styled> {
     list.into_iter()
         .filter_map(|folder| {
             let ico = fs::read(folder::current_icon(&folder)?).ok()?;
-            Some(Styled { folder, icon: format!("data:image/x-icon;base64,{}", STANDARD.encode(ico)) })
+            Some(Styled { folder, icon: data_url("image/x-icon", &ico) })
         })
         .collect()
 }
@@ -118,8 +130,8 @@ fn run(folders: Vec<PathBuf>, work: impl Fn(&Path) -> Result<(), String>) -> Vec
     folders.into_iter().map(|folder| Outcome { error: work(&folder).err(), folder }).collect()
 }
 
-fn current(picture: &Picture) -> Result<Arc<Source>, String> {
-    picture.0.lock().unwrap().clone().ok_or_else(|| "no-image".into())
+fn data_url(kind: &str, bytes: &[u8]) -> String {
+    format!("data:{kind};base64,{}", STANDARD.encode(bytes))
 }
 
 fn list_path(app: &AppHandle) -> Option<PathBuf> {
@@ -142,14 +154,13 @@ fn write_list(app: &AppHandle, list: &[PathBuf]) -> Option<()> {
 pub fn start() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .manage(Picture::default())
         .manage(ListLock::default())
         .invoke_handler(tauri::generate_handler![
             sort_dropped,
-            open_image,
-            preview,
+            open_photo,
             apply,
             restore,
+            show_folder,
             styled_folders
         ])
         .run(tauri::generate_context!())

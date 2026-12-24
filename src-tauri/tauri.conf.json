@@ -10,7 +10,14 @@
   },
   "app": {
     "windows": [
-      { "title": "폴더 꾸미기 (Decorate Folder)", "width": 940, "height": 660, "minWidth": 760, "minHeight": 560 }
+      {
+        "title": "폴더 꾸미기",
+        "width": 960,
+        "height": 700,
+        "minWidth": 860,
+        "minHeight": 640,
+        "visible": false
+      }
     ],
     "security": {
       "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
@@ -18,8 +25,26 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/icon.ico"],
-    "windows": { "nsis": { "languages": ["Korean", "English"], "displayLanguageSelector": false } }
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": [
+          "Korean",
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
+    },
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../src/assets/Jua-LICENSE.txt": "Jua-LICENSE.txt"
+    }
   }
 }
