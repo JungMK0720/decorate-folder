@@ -1,13 +1,14 @@
 {
   "name": "decorate-folder",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "license": "GPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "licenses": "node scripts/licenses.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

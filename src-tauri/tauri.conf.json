@@ -28,11 +28,19 @@
     "targets": [
       "nsis"
     ],
+    "publisher": "JungMK0720",
+    "copyright": "Copyright (C) 2026 JungMK0720",
+    "homepage": "https://github.com/JungMK0720/decorate-folder",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/icon.ico"
     ],
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
+    },
+    "useLocalToolsDir": true,
     "windows": {
       "nsis": {
         "languages": [
@@ -41,10 +49,6 @@
         ],
         "displayLanguageSelector": false
       }
-    },
-    "resources": {
-      "../LICENSE": "LICENSE.txt",
-      "../src/assets/Jua-LICENSE.txt": "Jua-LICENSE.txt"
     }
   }
 }

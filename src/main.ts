@@ -10,12 +10,20 @@ import {
 } from "./designs";
 import { type Key, type Language, reason, setLanguage, t } from "./text";
 
-type Screen = "choose" | "tutorial" | "home" | "edit" | "done" | "list" | "settings";
+type Screen = "choose" | "tutorial" | "home" | "edit" | "done" | "list" | "settings" | "license";
 type Tab = "tabRecommend" | "tabColor" | "tabEmoji" | "tabPhoto" | "tabMine";
 type Photo = Extract<Picture, { kind: "photo" }>;
 interface Target { folder: string; styled: boolean; error: string | null }
 interface Outcome { folder: string; error: string | null }
 interface Styled { folder: string; icon: string }
+
+const NOTICE = `폴더 꾸미기 (Decorate Folder)
+Copyright (C) 2026 JungMK0720
+https://github.com/JungMK0720/decorate-folder
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License below for more details.`;
 
 const EXTENSIONS = ["png", "jpg", "jpeg", "gif", "bmp", "webp", "ico"];
 
@@ -83,13 +91,15 @@ function cell(design: Design, label: string, on: boolean, pick: () => void, name
   return node;
 }
 
+/** 여러 개 중 하나를 고르는 버튼 묶음 */
 function choices<T extends string>(label: string, items: [T, Child][], now: T, pick: (value: T) => void, className = "seg") {
-  return el("div", { className, role: "group", "aria-label": label }, ...items.map(([value, text]) => {
-    const node = button(text, () => pick(value), value === now ? "on" : "");
-    node.setAttribute("aria-pressed", String(value === now));
-    node.dataset.value = value;
-    return node;
-  }));
+  const nodes = items.map(([value, text], i) => button(text, () => { mark(i); pick(value); }, ""));
+  const mark = (on: number) => nodes.forEach((node, i) => {
+    node.classList.toggle("on", i === on);
+    node.setAttribute("aria-pressed", String(i === on));
+  });
+  mark(items.findIndex(([value]) => value === now));
+  return el("div", { className, role: "group", "aria-label": label }, ...nodes);
 }
 
 const toggle = (label: string, checked: boolean, change: (on: boolean) => void) => {
@@ -155,10 +165,6 @@ const screens: Record<Screen, () => Child[]> = {
       (name) => {
         who = name;
         document.documentElement.dataset.buddy = name;
-        for (const node of cards.children as HTMLCollectionOf<HTMLElement>) {
-          node.classList.toggle("on", node.dataset.value === name);
-          node.setAttribute("aria-pressed", String(node.dataset.value === name));
-        }
       },
       "pick",
     );
@@ -200,7 +206,6 @@ const screens: Record<Screen, () => Child[]> = {
     const name = usable.length > 1 ? t("moreFolders", { name: usable[0], n: usable.length - 1 }) : usable[0];
     const canvas = el("canvas", { width: 600, height: 600, className: "preview", role: "img", "aria-label": name });
     const bubble = el("div", { className: "bubble" });
-    const panel = el("div", { className: "panel" });
     const applyButton = button(t("apply"), () => void work(applyDesign), "btn go");
 
     const draw = () => {
@@ -220,32 +225,31 @@ const screens: Record<Screen, () => Child[]> = {
     };
     dragPicture(canvas, change);
 
+    const tabs = choices<Tab>(
+      t("tabRecommend"),
+      (["tabRecommend", "tabColor", "tabEmoji", "tabPhoto", "tabMine"] as const).map((key) => [key, t(key)]),
+      state.tab,
+      (tab) => { state.tab = tab; fill(); },
+      "tabs",
+    );
+    const title = el("h2", {}, t("adjust"));
+    const body = el("div", { className: "body" });
+    const adjust = button("", () => { state.adjusting = !state.adjusting; fill(); }, "btn ghost");
     const fill = () => {
-      const body = state.adjusting ? adjustPanel(change, fill) : tabPanel(change, fill);
-      const styled = targets.some((x) => x.styled);
-      const tabs = !state.adjusting && choices<Tab>(
-        t("tabRecommend"),
-        (["tabRecommend", "tabColor", "tabEmoji", "tabPhoto", "tabMine"] as const).map((key) => [key, t(key)]),
-        state.tab,
-        (tab) => { state.tab = tab; fill(); },
-        "tabs",
-      );
-      panel.replaceChildren(
-        tabs || el("h2", {}, t("adjust")),
-        body,
-        el("div", { className: "actions" },
-          styled && button(t("restore"), () => void work(() => restoreFolders(targets.filter((x) => x.styled).map((x) => x.folder), "home")), "btn ghost"),
-          button(t(state.adjusting ? "adjustDone" : "adjust"), () => { state.adjusting = !state.adjusting; fill(); }, "btn ghost"),
-          applyButton),
-      );
+      tabs.hidden = state.adjusting;
+      title.hidden = !state.adjusting;
+      adjust.textContent = t(state.adjusting ? "adjustDone" : "adjust");
+      body.replaceChildren(state.adjusting ? adjustPanel(change, fill) : tabPanel(change, fill));
     };
+    const styled = targets.filter((x) => x.styled).map((x) => x.folder);
+    const restore = !!styled.length && button(t("restore"), () => void work(() => restoreFolders(styled, "home")), "btn ghost");
     fill();
     draw();
     return [
       header(goBack(() => "home"), goSettings()),
       el("main", { className: "top" }, el("div", { className: "edit" },
         el("div", { className: "panel see" }, el("h1", { title: targets.map((x) => x.folder).join("\n") }, name), canvas, el("div", { className: "talk" }, dog("front"), bubble)),
-        panel)),
+        el("div", { className: "panel" }, tabs, title, body, el("div", { className: "actions" }, restore, adjust, applyButton)))),
     ];
   },
 
@@ -295,7 +299,28 @@ const screens: Record<Screen, () => Child[]> = {
         toggle(t("motion"), settings.motion, (motion) => save({ motion })),
         row(t("tutorialAgain"), button(t("tutorialAgainGo"), () => go("tutorial"), "btn ghost small")),
         row(t("listTitle"), all),
+        row(t("license"), button(t("licenseView"), () => go("license"), "btn ghost small")),
         about)),
+    ];
+  },
+
+  license() {
+    const text = el("pre", { tabIndex: 0 });
+    // 글이 길어서 볼 때만 불러온다
+    const show = async (which: "ours" | "others") => {
+      text.textContent = which === "ours"
+        ? `${NOTICE}\n\n\n${(await import("../LICENSE?raw")).default}`
+        : (await import("../THIRD-PARTY-LICENSES.txt?raw")).default;
+      text.scrollTop = 0;
+    };
+    void show("ours");
+    return [
+      header(goBack(() => "settings")),
+      el("main", { className: "top" },
+        el("h1", {}, t("license")), el("p", {}, t("licenseDesc")),
+        el("div", { className: "panel legal" },
+          choices(t("license"), [["ours", t("appName")], ["others", t("licenseOthers")]], "ours", (which) => void show(which)),
+          text)),
     ];
   },
 };
