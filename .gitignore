@@ -1,32 +1,11 @@
-target/
-.idea/
-.cursor/
-.vscode/
-*.iml
-.classpath
-.project
-.settings/
-*.class
-*.jar
-.DS_Store
-Thumbs.db
-
-# Python
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-.venv/
-venv/
+node_modules/
 dist/
-build/
-*.spec
-!scripts/ImageToIco.spec
-*.egg-info/
-
-# Generated ICO (tests use temp dirs)
-*.ico
-!assets/app_icon.ico
+target/
+src-tauri/gen/
+# 편집기 설정
+.idea/
+.vscode/
+# 비밀 값
+.env
+*.key
+*.pem
