@@ -1,4 +1,0 @@
-Pillow>=10.0
-customtkinter>=5.2
-windnd>=1.0.7
-pytest>=8.0

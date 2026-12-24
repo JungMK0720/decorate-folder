@@ -1,0 +1,101 @@
+name: 빌드
+# 올릴 때마다 검사하고 설치 파일을 만들어 써 본다. v로 시작하는 태그를 올리면 릴리스까지 낸다.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - npm run licenses -- --check
+          - cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
+          - cargo test --locked
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: lts/*, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: ${{ matrix.run }}
+        working-directory: src-tauri
+
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: lts/*, cache: npm }
+      - run: npm ci
+      - run: npx tauri build -- --locked
+      - run: mv src-tauri/target/release/bundle/nsis/*-setup.exe "decorate-folder-$(node -p "require('./package.json').version")-setup.exe"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: decorate-folder-*-setup.exe
+          if-no-files-found: error
+
+  # 설치 → 써 보기 → 지우기
+  try-out:
+    needs: installer
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    env:
+      APP: 폴더 꾸미기 (Decorate Folder)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: lts/* }
+      - uses: actions/download-artifact@v8
+        with: { name: installer }
+      - run: Start-Process (Get-Item decorate-folder-*-setup.exe) /S -Wait
+        shell: pwsh
+      - run: ls -la "$LOCALAPPDATA/$APP" && test -s "$LOCALAPPDATA/$APP/LICENSE.txt" && test -s "$LOCALAPPDATA/$APP/THIRD-PARTY-LICENSES.txt"
+      # 여기서는 앱이 관리자 권한으로 돌아, 테스트가 접속할 통로를 환경 변수가 아닌 정책으로 열어야 한다
+      - run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $key -Force | Out-Null
+          Set-ItemProperty $key decorate-folder.exe '--remote-debugging-port=0'
+        shell: pwsh
+      - run: node tests/app.mjs "$LOCALAPPDATA/$APP/decorate-folder.exe"
+      - run: |
+          Start-Process "$env:LOCALAPPDATA/$env:APP/uninstall.exe" /S -Wait
+          for ($i = 0; (Test-Path "$env:LOCALAPPDATA/$env:APP/decorate-folder.exe") -and $i -lt 30; $i++) { Start-Sleep 1 }
+          if (Test-Path "$env:LOCALAPPDATA/$env:APP/decorate-folder.exe") { throw "앱이 지워지지 않았어요" }
+        shell: pwsh
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [check, try-out]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: installer }
+      # 변경 기록의 맨 위 항목이 릴리스 글이 된다
+      - run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+          title=$(grep -m1 '^## ' CHANGELOG.md | cut -c4-)
+          awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" decorate-folder-*-setup.exe --title "폴더 꾸미기 $title" --notes-file notes.md
