@@ -127,6 +127,21 @@ try {
   await press("적용하기");
   await until(`document.querySelector("h1").textContent === "완성했어요!"`);
   assert.equal(fs.readdirSync(album).length, albumFiles.length + 2);
+  assert(await page(`!document.querySelector(".ask")`), "이미 ICO인데 저장할지 물었어요");
+
+  // 사진으로 꾸미면 만든 ICO를 따로 저장할지 묻고, 남기지 않아도 폴더 아이콘은 그대로다
+  await press("다른 폴더 꾸미기");
+  await drop([folders[0], path.join(album, "화면.png")]);
+  await until(`document.querySelector(".ways")`);
+  await press("적용하기");
+  await until(`document.querySelector(".ask")`);
+  const hidden = path.join(folders[0], fs.readdirSync(folders[0]).find((name) => name.endsWith(".ico")));
+  const copy = path.join(work, "따로.ico");
+  await invoke("save_ico", { folder: folders[0], to: copy });
+  assert(fs.readFileSync(copy).equals(fs.readFileSync(hidden)));
+  await press("남기지 않기");
+  await until(`!document.querySelector(".ask")`);
+  assert(fs.existsSync(hidden));
 
   // 목록에 나오고, 모두 원래대로 돌아가는지
   await press("꾸민 폴더 보기");

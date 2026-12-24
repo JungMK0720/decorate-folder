@@ -55,6 +55,9 @@ main.top { justify-content: flex-start; }
 .practice img { width: 170px; }
 .practice .bubble { width: 200px; }
 
+.ask { align-items: center; padding: 12px 24px; margin-top: 6px; }
+.ask .actions { margin-top: 8px; }
+
 .zone { width: 100%; flex: 1; border: 4px dashed color-mix(in srgb, var(--accent) 75%, var(--bg)); border-radius: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: color-mix(in srgb, var(--card) 60%, transparent); }
 .zone img { height: 230px; }
 .zone .btn { margin-top: 8px; }

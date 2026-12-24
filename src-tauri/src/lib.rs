@@ -112,6 +112,14 @@ fn show(path: PathBuf) -> Result<(), String> {
     folder::show(&path)
 }
 
+/// 폴더에 입힌 아이콘을 다른 곳에도 저장한다. 폴더 안의 숨김 파일은 아이콘에 계속 쓰이므로 남는다.
+#[tauri::command(async)]
+fn save_ico(folder: PathBuf, to: PathBuf) -> Result<(), String> {
+    let icon = folder::current_icon(&folder).ok_or("errNotOurs")?;
+    // fs::copy는 숨김 속성까지 옮기므로 내용만 쓴다
+    fs::read(icon).and_then(|ico| fs::write(to, ico)).map_err(|e| e.to_string())
+}
+
 /// 놓은 그림과 폴더에서 ICO 파일로 바꿀 것을 찾는다.
 #[tauri::command(async)]
 fn plan_icos(paths: Vec<PathBuf>) -> Vec<convert::Job> {
@@ -175,6 +183,7 @@ pub fn start() {
             show,
             plan_icos,
             make_ico,
+            save_ico,
             styled_folders
         ])
         .run(tauri::generate_context!())

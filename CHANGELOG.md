@@ -11,6 +11,7 @@
 - 추천 디자인 22개 중에서 고르거나, 색과 이모지, 글자, 내 사진으로 꾸밀 수 있어요.
 - 단색 사진의 배경을 지우고, 그림의 위치와 크기를 조절할 수 있어요.
 - 폴더 모양 없이 사진 자체를 폴더 아이콘으로 쓸 수 있고, ICO 파일을 놓으면 그 그림이 그대로 아이콘이 돼요.
+- 사진으로 폴더를 꾸미면 자동으로 ICO로 바꿔 적용하고, 끝난 뒤 ICO 파일을 따로 저장할지 고를 수 있어요.
 - 내 디자인을 저장해 둘 수 있어요.
 - 여러 폴더를 한 번에 꾸미고, 언제든 원래대로 되돌릴 수 있어요.
 - 밝은 화면과 어두운 화면을 고르고, 한국어와 영어를 바꿔 쓸 수 있어요.
@@ -42,6 +43,7 @@ Decorate Folder 2.0.0 is a major update rebuilt from scratch. It is a completely
 - Pick from 22 recommended designs, or decorate with colors, emoji, text, and your own photos.
 - Remove solid-color backgrounds from photos, and adjust the image position and size.
 - Use a photo itself as a folder icon without the folder shape. Drop an ICO file and its image becomes the icon as it is.
+- Photos are converted to ICO automatically when you apply them to a folder, and you can choose whether to save the ICO file afterward.
 - Save your own designs.
 - Decorate multiple folders at once, and restore them to normal anytime.
 - Choose between light and dark screens, and switch between Korean and English.

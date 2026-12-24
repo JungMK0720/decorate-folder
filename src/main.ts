@@ -3,7 +3,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { open, type OpenDialogOptions } from "@tauri-apps/plugin-dialog";
+import { open, type OpenDialogOptions, save as askWhere } from "@tauri-apps/plugin-dialog";
 import logo from "./assets/logo.svg?raw";
 import {
   type Buddy, COLORS, type Design, dogUrl, EMOJI, loadImage, paint, type Picture, plain, recommended, saveDesign, savedDesigns, toPng, writeDesigns,
@@ -53,7 +53,10 @@ const state = {
   photo: null as Photo | null,
   /** ICO 파일처럼 이미 아이콘이라 폴더에 얹지 않고 쓸 그림인가 */
   photoOnly: false,
+  photoPath: "",
   done: [] as string[],
+  /** 방금 사진으로 만든 ICO를 따로 저장할지 묻는가 */
+  askSave: false,
 };
 
 const buddy = () => settings.buddy ?? "poodle";
@@ -271,6 +274,7 @@ const screens: Record<Screen, () => Child[]> = {
     el("main", {},
       el("div", { className: "practice" }, folderCanvas(580, state.design), dog("jump", "bob")),
       el("h1", {}, t("doneTitle")), el("p", {}, t("doneDesc", { n: state.done.length })),
+      state.askSave && saveQuestion(),
       el("div", { className: "actions" },
         button(t("doneShow"), () => void work(() => invoke("show", { path: state.done[0] })), "btn ghost"),
         button(t("doneAgain"), () => go("home")))),
@@ -497,6 +501,7 @@ async function pickFolders() {
 
 async function loadPhoto(path: string) {
   const photo = await invoke<{ original: string; cleaned: string | null }>("open_photo", { path });
+  state.photoPath = path;
   state.photoOnly = /\.ico$/i.test(path);
   state.photo = { kind: "photo", ...photo, clean: !state.photoOnly && !!photo.cleaned };
 }
@@ -536,8 +541,27 @@ async function applyDesign() {
   const outcomes = await invoke<Outcome[]>("apply", { folders: state.targets.map((x) => x.folder), picture });
   state.done = report(outcomes);
   if (!state.done.length) return;
+  // 처음부터 ICO였으면 이미 파일이 있으니 묻지 않는다
+  state.askSave = !!state.photo && state.design.picture === state.photo && !state.photoOnly;
   state.photo = null;
   go("done");
+}
+
+function saveQuestion() {
+  const box = el("div", { className: "panel ask" }, el("p", {}, t("saveAsk")), el("div", { className: "actions" },
+    button(t("saveYes"), () => void work(async () => {
+      const to = await askWhere({ defaultPath: state.photoPath.replace(/\.[^.\\/]*$/, ".ico"), filters: [{ name: "ICO", extensions: ["ico"] }] });
+      if (!to) return;
+      await invoke("save_ico", { folder: state.done[0], to });
+      answered("saveDone");
+    }), "btn small"),
+    button(t("saveNo"), () => answered("saveSkipped"), "btn ghost small")));
+  const answered = (key: Key) => {
+    state.askSave = false;
+    box.remove();
+    toast(t(key));
+  };
+  return box;
 }
 
 /** 실패한 것이 있으면 알리고, 성공한 폴더만 돌려준다. */
