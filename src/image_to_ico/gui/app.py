@@ -4,14 +4,15 @@ from tkinter import filedialog, messagebox
 import customtkinter as ctk
 
 from image_to_ico.core.batch_service import BatchService
-from image_to_ico.core.image_loader import ImageLoader
+from image_to_ico.core.image_loader import SUPPORTED_EXTENSIONS, ImageLoader
 from image_to_ico.domain.models import BatchResult, ConversionRequest
 from image_to_ico.gui.drop_handler import enable_windows_drop
 
 SUPPORTED_GLOB = [
-    ("Images", "*.png *.jpg *.jpeg *.gif *.bmp"),
+    ("Images", " ".join(f"*{ext}" for ext in sorted(SUPPORTED_EXTENSIONS))),
     ("All files", "*.*"),
 ]
+DEFAULT_OUTPUT_TEXT = "출력: 각 원본 폴더/result/"
 
 APPEARANCE_MODES = ("System", "Light", "Dark")
 
@@ -89,7 +90,7 @@ class AppWindow:
 
         self._output_label = ctk.CTkLabel(
             self._root,
-            text="출력: 각 원본 폴더/result/",
+            text=DEFAULT_OUTPUT_TEXT,
             anchor="w",
             justify="left",
         )
@@ -110,13 +111,10 @@ class AppWindow:
             self._append_log("드롭: 지원하는 이미지 파일이 없습니다.")
             return
 
-        existing = {path.resolve() for path in self._selected_paths}
-        added = 0
-        for path in collected:
-            if path.resolve() not in existing:
-                self._selected_paths.append(path)
-                existing.add(path.resolve())
-                added += 1
+        known = {path.resolve() for path in self._selected_paths}
+        new_paths = [path for path in collected if path not in known]
+        self._selected_paths.extend(new_paths)
+        added = len(new_paths)
 
         self._update_files_label()
         self._append_log(f"드롭: {added}개 파일 추가 (총 {len(self._selected_paths)}개)")
@@ -147,7 +145,7 @@ class AppWindow:
 
     def on_reset_output_dir(self) -> None:
         self._output_override = None
-        self._output_label.configure(text="출력: 각 원본 폴더/result/")
+        self._output_label.configure(text=DEFAULT_OUTPUT_TEXT)
 
     def on_convert(self) -> None:
         if not self._selected_paths:
