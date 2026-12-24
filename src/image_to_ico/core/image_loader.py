@@ -43,9 +43,11 @@ class ImageLoader:
                 f"Unsupported format: {path.suffix}. "
                 f"Supported: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
             )
+        # Keep the source mode: IcoConverter decides background cleanup by whether
+        # the source had an alpha channel, which an early RGBA convert would erase.
         try:
-            image = Image.open(path)
-            image.load()
-            return image.convert("RGBA")
+            with Image.open(path) as image:
+                image.load()
+                return image.copy()
         except OSError as exc:
             raise ConversionError(f"Failed to read image: {path}") from exc

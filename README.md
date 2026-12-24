@@ -25,6 +25,7 @@ PNG/JPG 등 이미지를 Windows 폴더 아이콘용 다중 해상도 `.ico`로 
 
 - 입력: PNG, JPG, JPEG, GIF, BMP (파일 선택 · 드래그앤드롭)
 - 출력: 다중 해상도 ICO, `result/` 또는 지정 폴더
+- 단색 배경 자동 투명화: 알파 없는 이미지(JPG 등)는 테두리에서 이어진 배경만 제거
 - 배치 변환, 성공/실패 로그
 - 덮어쓰기 전 확인, Windows 아이콘 캐시 갱신
 - GUI: System / Light / Dark
