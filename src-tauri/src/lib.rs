@@ -6,7 +6,7 @@ pub mod icon;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use icon::Source;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -50,6 +50,13 @@ struct Outcome {
 struct Styled {
     folder: PathBuf,
     icon: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Page {
+    Star,
+    Sponsor,
 }
 
 /// 끌어다 놓거나 고른 것들을 폴더와 그림으로 나눈다.
@@ -110,6 +117,15 @@ fn restore(folders: Vec<PathBuf>, lock: State<ListLock>, app: AppHandle) -> Vec<
 #[tauri::command(async)]
 fn show(path: PathBuf) -> Result<(), String> {
     folder::show(&path)
+}
+
+/// 이 앱의 GitHub나 후원 페이지를 인터넷 브라우저로 연다. 화면이 다른 주소를 열게 할 수는 없다.
+#[tauri::command(async)]
+fn open_page(page: Page) -> Result<(), String> {
+    folder::explorer(match page {
+        Page::Star => "https://github.com/JungMK0720/decorate-folder",
+        Page::Sponsor => "https://github.com/sponsors/JungMK0720",
+    })
 }
 
 /// 폴더에 입힌 아이콘을 다른 곳에도 저장한다. 폴더 안의 숨김 파일은 아이콘에 계속 쓰이므로 남는다.
@@ -181,6 +197,7 @@ pub fn start() {
             apply,
             restore,
             show,
+            open_page,
             plan_icos,
             make_ico,
             save_ico,

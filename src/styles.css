@@ -54,8 +54,12 @@ main.top { justify-content: flex-start; }
 .practice canvas { width: 270px; height: 270px; }
 .practice img { width: 170px; }
 .practice .bubble { width: 200px; }
+@media (max-height: 660px) { .practice canvas { width: 200px; height: 200px; } .practice img { width: 126px; } }
 
-.ask { align-items: center; padding: 12px 24px; margin-top: 6px; }
+.support { display: flex; gap: 8px; }
+.thanks { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+
+.ask { flex: none; align-items: center; padding: 12px 24px; margin-top: 6px; }
 .ask .actions { margin-top: 8px; }
 
 .zone { width: 100%; flex: 1; border: 4px dashed color-mix(in srgb, var(--accent) 75%, var(--bg)); border-radius: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: color-mix(in srgb, var(--card) 60%, transparent); }
@@ -114,8 +118,9 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 8px
 .swatch.on { box-shadow: 0 0 0 3px var(--pop); }
 
 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; padding: 6px 4px; border-bottom: 2px solid var(--line); font-size: 17px; text-align: left; }
-.set { width: 640px; text-align: left; padding: 18px 26px 12px; }
+.set { flex: none; width: 640px; text-align: left; padding: 14px 26px 10px; }
 .set h1 { font-size: 28px; }
+.set .row { min-height: 50px; padding: 4px; }
 .about { font-size: 13px; padding-top: 10px; text-align: center; }
 .seg { display: flex; background: var(--bg); border-radius: 18px; padding: 4px; }
 .seg button { font-size: 15px; padding: 6px 16px; border-radius: 14px; color: var(--muted); }

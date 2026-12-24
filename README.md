@@ -21,6 +21,10 @@
 </p>
 
 <p>
+  <a href="https://github.com/JungMK0720/decorate-folder/releases/latest/download/decorate-folder-setup.exe"><img src="https://img.shields.io/badge/Windows%EC%9A%A9%20%EB%82%B4%EB%A0%A4%EB%B0%9B%EA%B8%B0-Download-F3B045?style=for-the-badge&labelColor=4A3524" height="42" alt="Windows용 내려받기 (Download for Windows)"></a>
+</p>
+
+<p>
   <a href="#한국어"><b>한국어</b></a>
   &nbsp;·&nbsp;
   <a href="#english"><b>English</b></a>
@@ -63,7 +67,7 @@
 
 ### 설치
 
-1. [릴리스 페이지](https://github.com/JungMK0720/decorate-folder/releases/latest)에서 Windows 10, 11 64비트용 설치 파일(`decorate-folder-…-setup.exe`)을 내려받아요.
+1. [**설치 파일 내려받기**](https://github.com/JungMK0720/decorate-folder/releases/latest/download/decorate-folder-setup.exe)를 눌러요. Windows 10, 11 64비트에서 쓸 수 있어요.
 2. 내려받은 설치 파일을 실행해서 설치해요.
 
 > [!TIP]
@@ -72,6 +76,10 @@
 ### 폴더에 남는 것
 
 아이콘은 바꾼 폴더 안에 숨김 파일(`.decorate-folder-*.ico`, `desktop.ini`)로 저장해요. 그래서 폴더를 옮겨도 아이콘이 유지되고, 되돌리면 앱이 만든 파일은 지워져요. 앱을 지워도 꾸민 아이콘은 남으니, 없애고 싶으면 앱을 지우기 전에 설정에서 **모두 원래대로**를 눌러 주세요.
+
+### 응원하기
+
+폴더 꾸미기는 누구나 무료로 쓸 수 있는 오픈소스 앱이고, 후원하지 않아도 모든 기능을 똑같이 사용할 수 있어요. 앱이 마음에 드셨다면 [GitHub에 별](https://github.com/JungMK0720/decorate-folder)을 달거나 [GitHub Sponsors](https://github.com/sponsors/JungMK0720)로 가볍게 응원해 주세요.
 
 ---
 
@@ -104,25 +112,17 @@ A friendly Windows app where a poodle and a Maltese help you decorate your folde
 
 ### Install
 
-1. Download the installer file (`decorate-folder-…-setup.exe`) for 64-bit Windows 10 or 11 from the [Releases page](https://github.com/JungMK0720/decorate-folder/releases/latest).
+1. [**Download the installer**](https://github.com/JungMK0720/decorate-folder/releases/latest/download/decorate-folder-setup.exe) (`decorate-folder-setup.exe`) for 64-bit Windows 10 or 11.
 2. Run the downloaded file to install the app.
 
 > [!TIP]
 > Because this app does not have a paid publisher signature yet, a blue **"Windows protected your PC"** window may appear when you first run it. First, check that you downloaded the file from this repository's Releases page. If so, click **"More info"** and then **"Run anyway"**.
 
+### Support this project
+
+Decorate Folder is a free, open-source app, and every feature stays free whether you sponsor or not. If you enjoy using it, leaving a [star on GitHub](https://github.com/JungMK0720/decorate-folder) or supporting through [GitHub Sponsors](https://github.com/sponsors/JungMK0720) is always welcome.
+
 ---
-
-## 직접 빌드하기
-
-Windows, [Node.js](https://nodejs.org), [Rust](https://rustup.rs)가 필요해요.
-
-```bash
-npm install
-npm run tauri build
-```
-
-- 테스트는 `src-tauri` 폴더에서 `cargo test`로 실행해요.
-- 라이브러리를 바꾼 뒤에는 `npm run licenses`로 라이선스 목록을 다시 만들어요.
 
 ## 라이선스
 
