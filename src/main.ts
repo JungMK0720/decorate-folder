@@ -147,6 +147,16 @@ function header(...right: Child[]) {
   return el("header", {}, mark, t("appName"), el("span", { className: "right" }, ...right));
 }
 
+/** 별과 후원 버튼. 둘 다 인터넷 브라우저로 연다. */
+function supportButtons() {
+  const link = (icon: string, label: Key, page: "star" | "sponsor", name: string) => {
+    const node = button(`${icon} ${t(label)}`, () => void work(() => invoke("open_page", { page })), "btn ghost small");
+    node.title = t("opensBrowser", { name });
+    return node;
+  };
+  return el("div", { className: "support" }, link("⭐", "star", "star", "GitHub"), link("☕", "coffee", "sponsor", "GitHub Sponsors"));
+}
+
 const goList = () => button(t("listLink"), () => leave("list"), "link");
 const goSettings = () => {
   const gear = button("⚙", () => leave("settings"), "gear");
@@ -277,7 +287,8 @@ const screens: Record<Screen, () => Child[]> = {
       state.askSave && saveQuestion(),
       el("div", { className: "actions" },
         button(t("doneShow"), () => void work(() => invoke("show", { path: state.done[0] })), "btn ghost"),
-        button(t("doneAgain"), () => go("home")))),
+        button(t("doneAgain"), () => go("home"))),
+      el("div", { className: "thanks" }, el("p", {}, t("supportAsk")), supportButtons())),
   ],
 
   list() {
@@ -316,6 +327,7 @@ const screens: Record<Screen, () => Child[]> = {
         toggle(t("motion"), settings.motion, (motion) => save({ motion })),
         row(t("tutorialAgain"), button(t("tutorialAgainGo"), () => go("tutorial"), "btn ghost small")),
         row(t("listTitle"), all),
+        row(t("support"), supportButtons()),
         row(t("license"), button(t("licenseView"), () => go("license"), "btn ghost small")),
         about)),
     ];

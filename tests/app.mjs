@@ -89,6 +89,8 @@ try {
   await click(".gear");
   await press("한국어");
   await until(`document.querySelector(".about").textContent.includes("버전 ${version} ")`);
+  const support = `[...document.querySelectorAll(".support button")].map((x) => x.textContent).join()`;
+  assert.equal(await page(support), "⭐ 별 달기,☕ 커피 한 잔");
   await press("보기");
   await until(`document.querySelector("pre").textContent.includes("GNU GENERAL PUBLIC LICENSE")`);
   await press("글꼴과 라이브러리");
@@ -103,6 +105,7 @@ try {
   await click(".edit .cell");
   await press("적용하기");
   await until(`document.querySelector("h1").textContent === "완성했어요!"`);
+  assert.equal(await page(support), "⭐ 별 달기,☕ 커피 한 잔");
   for (const folder of folders) {
     const files = fs.readdirSync(folder).sort();
     assert.equal(files.length, 2, `${folder}: ${files}`);

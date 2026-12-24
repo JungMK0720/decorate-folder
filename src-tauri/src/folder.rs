@@ -137,13 +137,18 @@ pub fn show(path: &Path) -> Result<(), String> {
     if !path.is_absolute() || !path.exists() {
         return Err("errNotFolder".into());
     }
-    let windows = std::env::var_os("SystemRoot").ok_or("errNotFolder")?;
     // Windows 경로에는 따옴표가 들어갈 수 없으므로 이렇게 감싸면 안전하다
     let mut select = std::ffi::OsString::from("/select,\"");
     select.push(path);
     select.push("\"");
+    explorer(select)
+}
+
+/// 탐색기를 부른다. 인터넷 주소를 주면 기본 브라우저로 열어 준다.
+pub fn explorer(what: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
+    let windows = std::env::var_os("SystemRoot").ok_or("errNotFolder")?;
     std::process::Command::new(Path::new(&windows).join("explorer.exe"))
-        .raw_arg(select)
+        .raw_arg(what)
         .spawn()
         .map(drop)
         .map_err(|e| e.to_string())

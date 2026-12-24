@@ -1,5 +1,21 @@
 # 변경 기록
 
+## 2.1.0
+
+설치 파일을 한 번에 내려받을 수 있게 바뀌고, 앱 안에서 프로젝트를 응원할 수 있는 버튼이 추가되었어요.
+
+- 설치 파일 이름을 `decorate-folder-setup.exe`로 바꾸어, 따로 빌드하지 않고도 README에서 바로 내려받을 수 있어요.
+- 완성 화면과 설정 화면에 별 버튼(GitHub 저장소)과 후원 버튼(GitHub Sponsors)이 생겼고, 누르면 인터넷 브라우저가 열려요.
+- 후원하지 않아도 폴더 꾸미기의 모든 기능은 변함없이 무료로 사용할 수 있어요.
+
+**English**
+
+You can now grab the installer in one click from the README, and we added buttons inside the app to support the project.
+
+- Renamed the installer to `decorate-folder-setup.exe` so you can download it directly from the README without building anything.
+- Added a Star button (GitHub repository) and a coffee button (GitHub Sponsors) to the completion and settings screens. Clicking either opens your web browser.
+- Every feature remains completely free to use, even without sponsoring.
+
 ## 2.0.0 — 대규모 업데이트
 
 폴더 꾸미기 2.0.0은 처음부터 새로 만든 대규모 업데이트예요. 그림(PNG, JPG, GIF, BMP)을 ICO 파일로만 바꿔 주던 1.x "Image to ICO"와는 완전히 다른 앱이에요. 이름과 화면은 물론, 폴더를 꾸미는 방법까지 모두 바뀌었어요.

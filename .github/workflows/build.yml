@@ -42,11 +42,12 @@ jobs:
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
       - run: npx tauri build -- --locked
-      - run: mv src-tauri/target/release/bundle/nsis/*-setup.exe "decorate-folder-$(node -p "require('./package.json').version")-setup.exe"
+      # 이름에 버전이 없어야 README의 내려받기 주소(releases/latest/download)가 늘 맞는다
+      - run: mv src-tauri/target/release/bundle/nsis/*-setup.exe decorate-folder-setup.exe
       - uses: actions/upload-artifact@v7
         with:
           name: installer
-          path: decorate-folder-*-setup.exe
+          path: decorate-folder-setup.exe
           if-no-files-found: error
 
   # 설치 → 써 보기 → 지우기
@@ -65,7 +66,7 @@ jobs:
         with: { node-version: lts/* }
       - uses: actions/download-artifact@v8
         with: { name: installer }
-      - run: Start-Process (Get-Item decorate-folder-*-setup.exe) /S -Wait
+      - run: Start-Process ./decorate-folder-setup.exe /S -Wait
         shell: pwsh
       - run: ls -la "$LOCALAPPDATA/$APP" && test -s "$LOCALAPPDATA/$APP/LICENSE.txt" && test -s "$LOCALAPPDATA/$APP/THIRD-PARTY-LICENSES.txt"
       # 여기서는 앱이 관리자 권한으로 돌아, 테스트가 접속할 통로를 환경 변수가 아닌 정책으로 열어야 한다
@@ -98,4 +99,4 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
           title=$(grep -m1 '^## ' CHANGELOG.md | cut -c4-)
           awk '/^## /{n++; next} n==1' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" decorate-folder-*-setup.exe --title "폴더 꾸미기 $title" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" decorate-folder-setup.exe --title "폴더 꾸미기 $title" --notes-file notes.md

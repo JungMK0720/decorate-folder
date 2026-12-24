@@ -1,6 +1,6 @@
 [package]
 name = "decorate-folder"
-version = "2.0.0"
+version = "2.1.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "내 그림으로 폴더 아이콘을 만드는 Windows 앱"
