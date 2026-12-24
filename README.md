@@ -1,66 +1,139 @@
-<p align="center"><img src="docs/screen.png" width="720" alt="폴더 꾸미기 화면"></p>
+<div align="center">
+
+<img src="src/assets/logo.svg" width="96" alt="폴더 꾸미기 로고">
 
 # 폴더 꾸미기 (Decorate Folder)
 
+푸들과 말티즈가 도와주는 Windows 폴더 아이콘 꾸미기 앱이에요.
+
+<p>
+  <a href="https://github.com/JungMK0720/decorate-folder/releases/latest">
+    <img src="https://img.shields.io/github/v/release/JungMK0720/decorate-folder?label=Release&labelColor=4A3524&color=F3B045&style=flat" alt="최신 릴리스">
+  </a>
+  <a href="https://github.com/JungMK0720/decorate-folder/releases">
+    <img src="https://img.shields.io/github/downloads/JungMK0720/decorate-folder/total?label=Downloads&labelColor=4A3524&color=F3B045&style=flat" alt="내려받은 횟수">
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/github/license/JungMK0720/decorate-folder?label=License&labelColor=4A3524&color=F3B045&style=flat" alt="라이선스">
+  </a>
+  <a href="https://github.com/JungMK0720/decorate-folder/actions/workflows/build.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/JungMK0720/decorate-folder/build.yml?branch=main&label=Build&labelColor=4A3524&style=flat" alt="빌드 상태">
+  </a>
+</p>
+
+<p>
+  <img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-F3B045?style=flat&labelColor=4A3524" alt="Windows 10·11">
+  <img src="https://img.shields.io/badge/Tauri-4A3524?style=flat&logo=tauri&logoColor=F3B045" alt="Tauri">
+  <img src="https://img.shields.io/badge/Rust-4A3524?style=flat&logo=rust&logoColor=F3B045" alt="Rust">
+  <img src="https://img.shields.io/badge/TypeScript-4A3524?style=flat&logo=typescript&logoColor=F3B045" alt="TypeScript">
+</p>
+
+<p>
+  <a href="#한국어"><b>한국어</b></a>
+  &nbsp;·&nbsp;
+  <a href="#english"><b>English</b></a>
+</p>
+
+<br>
+
+<img src="docs/screen.png" width="720" alt="폴더 꾸미기 화면">
+
+</div>
+
+---
+
+## 한국어
+
+> [!NOTE]
 > **2.0.0 대규모 업데이트**<br>
 > 폴더 꾸미기 2.0.0은 처음부터 새로 만든 대규모 업데이트예요. 1.x의 "Image to ICO"에서 이름과 화면, 쓰는 방법이 모두 바뀌었어요. [바뀐 점 모두 보기](CHANGELOG.md)
 
+<p align="center">
+  <img src="src/assets/poodle-jump.svg" width="84" alt="푸들">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="src/assets/maltese-jump.svg" width="84" alt="말티즈">
+  <br>
+  <sub>강아지 그림은 AI로 만들었어요.</sub>
+</p>
+
 푸들과 말티즈가 도와주는 Windows 폴더 아이콘 꾸미기 앱이에요. 폴더를 창에 올려놓고 원하는 디자인을 골라 적용하면 끝이에요.
 
-- 푸들과 말티즈 중 좋아하는 강아지를 고르고 언제든 바꿀 수 있어요.
-- 색, 이모지, 글자, 내 사진으로 꾸미고 디자인을 저장해 둘 수 있어요.
-- 폴더 모양 없이 사진 자체를 아이콘으로 쓸 수 있고, 그림을 폴더째로 한 번에 ICO 파일로 바꿀 수도 있어요.
-- 여러 폴더를 한 번에 꾸밀 수 있어요.
-- 원할 때 언제든 원래 폴더 모습으로 되돌릴 수 있어요.
-- 인터넷 연결 없이 내 PC 안에서만 처리해요.
+### 이런 걸 할 수 있어요
 
-## 설치
+| | 기능 | 설명 |
+| :---: | :--- | :--- |
+| 🐶 | **강아지 친구 선택** | 푸들과 말티즈 중 좋아하는 강아지를 고르고 언제든 바꿀 수 있어요. |
+| 🎨 | **다양한 꾸미기** | 색, 이모지, 글자, 내 사진으로 꾸미고 디자인을 저장해 둘 수 있어요. |
+| 🖼️ | **사진 아이콘 · 일괄 ICO 변환** | 폴더 모양 없이 사진 자체를 아이콘으로 쓸 수 있고, 그림을 폴더째로 한 번에 ICO 파일로 바꿀 수도 있어요. |
+| 📂 | **여러 폴더 한 번에** | 여러 폴더를 한 번에 꾸밀 수 있어요. |
+| ↩️ | **언제든 원래대로** | 원할 때 언제든 원래 폴더 모습으로 되돌릴 수 있어요. |
+| 🔒 | **오프라인 처리** | 인터넷 연결 없이 내 PC 안에서만 처리해요. |
+
+### 설치
 
 1. [릴리스 페이지](https://github.com/JungMK0720/decorate-folder/releases/latest)에서 Windows 10, 11 64비트용 설치 파일(`decorate-folder-…-setup.exe`)을 내려받아요.
 2. 내려받은 설치 파일을 실행해서 설치해요.
 
-돈을 내고 받는 게시자 서명이 아직 없어서, 처음 실행할 때 "Windows의 PC 보호" 파란 창이 뜰 수 있어요. 이 저장소의 릴리스 페이지에서 받은 파일인지 먼저 확인해요. 맞다면 "추가 정보"를 누르고 "실행"을 누르면 돼요.
+> [!TIP]
+> 돈을 내고 받는 게시자 서명이 아직 없어서, 처음 실행할 때 **"Windows의 PC 보호"** 파란 창이 뜰 수 있어요. 이 저장소의 릴리스 페이지에서 받은 파일인지 먼저 확인해요. 맞다면 "**추가 정보**"를 누르고 "**실행**"을 누르면 돼요.
+
+### 폴더에 남는 것
+
+아이콘은 바꾼 폴더 안에 숨김 파일(`.decorate-folder-*.ico`, `desktop.ini`)로 저장해요. 그래서 폴더를 옮겨도 아이콘이 유지되고, 되돌리면 앱이 만든 파일은 지워져요. 앱을 지워도 꾸민 아이콘은 남으니, 없애고 싶으면 앱을 지우기 전에 설정에서 **모두 원래대로**를 눌러 주세요.
+
+---
 
 ## English
 
+> [!NOTE]
 > **2.0.0: major update**<br>
 > Decorate Folder 2.0.0 is a major update rebuilt from scratch. Compared to 1.x "Image to ICO", the name, screen, and way you use it have all changed. [See what changed](CHANGELOG.md)
 
+<p align="center">
+  <img src="src/assets/poodle-jump.svg" width="84" alt="Poodle">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="src/assets/maltese-jump.svg" width="84" alt="Maltese">
+  <br>
+  <sub>The dog illustrations were made with AI.</sub>
+</p>
+
 A friendly Windows app where a poodle and a Maltese help you decorate your folder icons. Drop a folder into the window, pick a design, and click apply to finish.
 
-- Choose between a poodle and a Maltese, and switch anytime.
-- Decorate folders with colors, emoji, text, or your own photos, and save your designs.
-- Use a photo itself as a folder icon without the folder shape, or convert pictures into ICO files a whole folder at a time.
-- Decorate multiple folders all at once.
-- Restore any folder back to its original look anytime.
-- Everything runs locally on your PC with no internet connection needed.
+### Features
+
+| | Feature | Details |
+| :---: | :--- | :--- |
+| 🐶 | **Pick your pup** | Choose between a poodle and a Maltese, and switch anytime. |
+| 🎨 | **Custom designs** | Decorate folders with colors, emoji, text, or your own photos, and save your designs. |
+| 🖼️ | **Photo icons & batch ICO** | Use a photo itself as a folder icon without the folder shape, or convert pictures into ICO files a whole folder at a time. |
+| 📂 | **Batch decorate** | Decorate multiple folders all at once. |
+| ↩️ | **Easy restore** | Restore any folder back to its original look anytime. |
+| 🔒 | **Works offline** | Everything runs locally on your PC with no internet connection needed. |
 
 ### Install
 
 1. Download the installer file (`decorate-folder-…-setup.exe`) for 64-bit Windows 10 or 11 from the [Releases page](https://github.com/JungMK0720/decorate-folder/releases/latest).
 2. Run the downloaded file to install the app.
 
-Because this app does not have a paid publisher signature yet, a blue "Windows protected your PC" window may appear when you first run it. First, check that you downloaded the file from this repository's Releases page. If so, click "More info" and then "Run anyway".
+> [!TIP]
+> Because this app does not have a paid publisher signature yet, a blue **"Windows protected your PC"** window may appear when you first run it. First, check that you downloaded the file from this repository's Releases page. If so, click **"More info"** and then **"Run anyway"**.
 
-## 폴더에 남는 것
-
-아이콘은 바꾼 폴더 안에 숨김 파일(`.decorate-folder-*.ico`, `desktop.ini`)로 저장합니다. 그래서 폴더를 옮겨도 아이콘이 유지되고, 되돌리면 앱이 만든 파일은 지워집니다. 앱을 지워도 꾸민 아이콘은 남으니, 없애고 싶으면 앱을 지우기 전에 설정에서 **모두 원래대로**를 눌러 주세요.
+---
 
 ## 직접 빌드하기
 
-Windows, [Node.js](https://nodejs.org), [Rust](https://rustup.rs)가 필요합니다.
+Windows, [Node.js](https://nodejs.org), [Rust](https://rustup.rs)가 필요해요.
 
-```
+```bash
 npm install
 npm run tauri build
 ```
 
-테스트는 `src-tauri` 폴더에서 `cargo test`로 실행합니다.
-
-라이브러리를 바꾼 뒤에는 `npm run licenses`로 라이선스 목록을 다시 만듭니다.
+- 테스트는 `src-tauri` 폴더에서 `cargo test`로 실행해요.
+- 라이브러리를 바꾼 뒤에는 `npm run licenses`로 라이선스 목록을 다시 만들어요.
 
 ## 라이선스
 
-Copyright (C) 2026 JungMK0720. 폴더 꾸미기는 [GPL-3.0](LICENSE) 오픈소스입니다.
+Copyright (C) 2026 JungMK0720. 폴더 꾸미기는 [GPL-3.0](LICENSE) 오픈소스예요.
 
-함께 들어 있는 글꼴 Jua(SIL Open Font License 1.1)와 라이브러리의 라이선스는 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)에 모두 적었습니다.
+함께 들어 있는 글꼴 Jua(SIL Open Font License 1.1)와 라이브러리의 라이선스는 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)에 모두 적어 두었어요.
