@@ -17,6 +17,13 @@ defaults:
 
 jobs:
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - npm run licenses -- --check
+          - cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings
+          - cargo test --locked
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,12 +31,7 @@ jobs:
         with: { node-version: lts/*, cache: npm }
       - run: npm ci
       - run: npm run build
-      - run: npm run licenses -- --check
-      - run: cargo fmt --check
-        working-directory: src-tauri
-      - run: cargo clippy --locked --all-targets -- -D warnings
-        working-directory: src-tauri
-      - run: cargo test --locked
+      - run: ${{ matrix.run }}
         working-directory: src-tauri
 
   installer:
@@ -56,7 +58,7 @@ jobs:
         os: [windows-2022, windows-2025]
     runs-on: ${{ matrix.os }}
     env:
-      APP: Decorate Folder
+      APP: 폴더 꾸미기 (Decorate Folder)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -66,6 +68,12 @@ jobs:
       - run: Start-Process (Get-Item decorate-folder-*-setup.exe) /S -Wait
         shell: pwsh
       - run: ls -la "$LOCALAPPDATA/$APP" && test -s "$LOCALAPPDATA/$APP/LICENSE.txt" && test -s "$LOCALAPPDATA/$APP/THIRD-PARTY-LICENSES.txt"
+      # 여기서는 앱이 관리자 권한으로 돌아, 테스트가 접속할 통로를 환경 변수가 아닌 정책으로 열어야 한다
+      - run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $key -Force | Out-Null
+          Set-ItemProperty $key decorate-folder.exe '--remote-debugging-port=0'
+        shell: pwsh
       - run: node tests/app.mjs "$LOCALAPPDATA/$APP/decorate-folder.exe"
       - run: |
           Start-Process "$env:LOCALAPPDATA/$env:APP/uninstall.exe" /S -Wait

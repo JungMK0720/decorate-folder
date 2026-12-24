@@ -12,20 +12,19 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), "decorate-folder-"));
 const folders = ["여행 사진", "Projects"].map((name) => path.join(work, name));
 for (const folder of folders) fs.mkdirSync(folder);
 
-const port = 9333;
+const profile = path.join(work, "profile");
 const app = spawn(process.argv[2], {
-  env: {
-    ...process.env,
-    WEBVIEW2_USER_DATA_FOLDER: path.join(work, "profile"),
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`,
-  },
+  env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: profile, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0" },
 });
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function connect() {
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 150; i++) {
     await sleep(300);
+    assert(app.exitCode === null, `앱이 바로 꺼졌어요 (코드 ${app.exitCode})`);
     try {
+      // 번호를 0으로 주면 화면 엔진이 빈 포트를 골라 이 파일에 적는다
+      const port = fs.readFileSync(path.join(profile, "EBWebView/DevToolsActivePort"), "utf8").split("\n")[0];
       const pages = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
       const page = pages.find((x) => x.type === "page");
       if (!page) continue;
