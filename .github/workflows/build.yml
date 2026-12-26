@@ -49,6 +49,13 @@ jobs:
           name: installer
           path: decorate-folder-setup.exe
           if-no-files-found: error
+      - run: ./src-tauri/store/pack.ps1 decorate-folder.msix
+        shell: pwsh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store
+          path: decorate-folder.msix
+          if-no-files-found: error
 
   # 설치 → 써 보기 → 지우기
   try-out:
@@ -82,9 +89,43 @@ jobs:
           if (Test-Path "$env:LOCALAPPDATA/$env:APP/decorate-folder.exe") { throw "앱이 지워지지 않았어요" }
         shell: pwsh
 
+  # 스토어에서 받은 것처럼 MSIX를 설치해 써 본다
+  try-store:
+    needs: installer
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: lts/* }
+      - uses: actions/download-artifact@v8
+        with: { name: store }
+      # 서명은 스토어가 하므로, 여기서는 이 컴퓨터만 믿는 임시 서명을 쓴다
+      - run: |
+          $ErrorActionPreference = 'Stop'
+          [xml] $manifest = Get-Content -Raw src-tauri/store/AppxManifest.xml
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject $manifest.Package.Identity.Publisher -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate $cert -FilePath test.cer | Out-Null
+          Import-Certificate test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/10.*/x64/signtool.exe" | Select-Object -Last 1
+          & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint decorate-folder.msix
+          if ($LASTEXITCODE) { throw '서명하지 못했어요' }
+          Add-AppxPackage decorate-folder.msix
+          $package = Get-AppxPackage $manifest.Package.Identity.Name
+          $package | Format-List Name, Version, PackageFamilyName, SignatureKind
+          "FAMILY=$($package.PackageFamilyName)" >> $env:GITHUB_ENV
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $key -Force | Out-Null
+          Set-ItemProperty $key decorate-folder.exe '--remote-debugging-port=0'
+        shell: pwsh
+      - run: node tests/app.mjs "$FAMILY"
+      - run: |
+          Get-AppxPackage -Name *DecorateFolder | Remove-AppxPackage -ErrorAction Stop
+          if (Get-AppxPackage -Name *DecorateFolder) { throw "앱이 지워지지 않았어요" }
+        shell: pwsh
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [check, try-out]
+    needs: [check, try-out, try-store]
     runs-on: ubuntu-latest
     permissions:
       contents: write
