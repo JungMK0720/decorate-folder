@@ -129,3 +129,5 @@ Decorate Folder is a free, open-source app, and every feature stays free whether
 Copyright (C) 2026 JungMK0720. 폴더 꾸미기는 [GPL-3.0](LICENSE) 오픈소스예요.
 
 함께 들어 있는 글꼴 Jua(SIL Open Font License 1.1)와 라이브러리의 라이선스는 [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)에 모두 적어 두었어요.
+
+앱은 어떤 정보도 모으거나 보내지 않아요. [개인정보 안내 (Privacy)](PRIVACY.md)
