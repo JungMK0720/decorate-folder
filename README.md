@@ -81,6 +81,10 @@
 
 폴더 꾸미기는 누구나 무료로 쓸 수 있는 오픈소스 앱이고, 후원하지 않아도 모든 기능을 똑같이 사용할 수 있어요. 앱이 마음에 드셨다면 [GitHub에 별](https://github.com/JungMK0720/decorate-folder)을 달거나 [GitHub Sponsors](https://github.com/sponsors/JungMK0720)로 가볍게 응원해 주세요.
 
+### 함께 만들기
+
+처음 기여하는 분도 편하게 참여해 주세요. 버그 알리기, 아이디어 제안, 번역, 코드 모두 좋아요. [기여 안내](CONTRIBUTING.md)와 [처음 하기 좋은 이슈](https://github.com/JungMK0720/decorate-folder/labels/good%20first%20issue)부터 보세요.
+
 ---
 
 ## English
@@ -121,6 +125,10 @@ A friendly Windows app where a poodle and a Maltese help you decorate your folde
 ### Support this project
 
 Decorate Folder is a free, open-source app, and every feature stays free whether you sponsor or not. If you enjoy using it, leaving a [star on GitHub](https://github.com/JungMK0720/decorate-folder) or supporting through [GitHub Sponsors](https://github.com/sponsors/JungMK0720) is always welcome.
+
+### Contributing
+
+First-time contributors are very welcome, whether you report a bug, share an idea, translate, or write code. Start with the [contributing guide](CONTRIBUTING.md#english) and the [good first issues](https://github.com/JungMK0720/decorate-folder/labels/good%20first%20issue).
 
 ---
 
