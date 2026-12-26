@@ -1,8 +1,8 @@
 // 실제 앱을 띄워 처음부터 끝까지 써 본다.
-//   node tests/app.mjs <decorate-folder.exe 경로>
+//   node tests/app.mjs <decorate-folder.exe 경로 또는 스토어용으로 설치한 앱의 PackageFamilyName>
 // 마지막에 "모두 원래대로"를 누르므로, 꾸민 폴더가 이미 있는 PC에서는 시작하지 않는다.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -18,16 +18,22 @@ fs.copyFileSync(path.join(repo, "docs/screen.png"), path.join(album, "화면.png
 fs.copyFileSync(path.join(repo, "src-tauri/icons/128x128.png"), path.join(album, "발바닥.png"));
 fs.writeFileSync(path.join(album, "깨진 그림.jpg"), "그림이 아님");
 
-const profile = path.join(work, "profile");
-const app = spawn(process.argv[2], {
-  env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: profile, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0" },
-});
+// 스토어용 앱은 시작 메뉴처럼 켜야 스토어 앱으로 돈다. 그러면 환경 변수를 줄 수 없으므로 통로는 미리 정책으로 열어 둔다.
+const [target] = process.argv.slice(2);
+const family = target.endsWith(".exe") ? null : target;
+const { identifier } = JSON.parse(fs.readFileSync(path.join(repo, "src-tauri/tauri.conf.json"), "utf8"));
+const profile = family ? path.join(process.env.LOCALAPPDATA, "Packages", family, "LocalCache/Local", identifier) : path.join(work, "profile");
+const app = family
+  ? spawn("explorer.exe", [`shell:AppsFolder\\${family}!App`])
+  : spawn(target, {
+    env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: profile, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=0" },
+  });
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 async function connect() {
   for (let i = 0; i < 150; i++) {
     await sleep(300);
-    assert(app.exitCode === null, `앱이 바로 꺼졌어요 (코드 ${app.exitCode})`);
+    assert(family || app.exitCode === null, `앱이 바로 꺼졌어요 (코드 ${app.exitCode})`);
     try {
       // 번호를 0으로 주면 화면 엔진이 빈 포트를 골라 이 파일에 적는다
       const port = fs.readFileSync(path.join(profile, "EBWebView/DevToolsActivePort"), "utf8").split("\n")[0];
@@ -157,7 +163,8 @@ try {
   assert.deepEqual(fs.readdirSync(album).sort(), albumFiles);
   console.log(`버전 ${version}: 모두 잘 돼요`);
 } finally {
-  app.kill();
+  if (family) execFileSync("taskkill", ["/f", "/im", "decorate-folder.exe"]);
+  else app.kill();
   // 화면 엔진이 완전히 꺼져야 임시 폴더를 지울 수 있다
   for (let i = 0; i < 20 && fs.existsSync(work); i++) {
     await sleep(300);
