@@ -1,4 +1,6 @@
-// 화면에 나오는 글은 모두 여기에 [한국어, 영어]로 적는다. err로 시작하는 것은 Rust가 보내는 이름이다.
+import ja from "./text.ja";
+
+// 화면에 나오는 글은 모두 여기에 [한국어, 영어]로 적는다. 다른 언어는 text.ja.ts처럼 따로 둔다. err로 시작하는 것은 Rust가 보내는 이름이다.
 const texts = {
   appName: ["폴더 꾸미기", "Decorate Folder"],
   chooseFirst: ["먼저 디자인을 골라 주세요", "Pick a design first"],
@@ -43,7 +45,7 @@ const texts = {
   moreFolders: ["{name} 외 {n}개", "{name} +{n} more"],
   bubblePoodle: ["마음에 드는 걸 골라요. 잘 어울릴 거예요.", "Pick what you like. It'll look great."],
   bubbleMaltese: ["이건 어때요? 이것저것 눌러 봐요!", "How about this one? Try clicking around!"],
-  bubbleDrag: ["그림을 끌어서 옮길 수 있어요.", "You can drag the picture around."],
+  bubbleDrag: ["그림을 끌거나 화살표 키로 옮겨요.", "Drag or use arrow keys to move."],
   folderColor: ["폴더 색", "Folder color"],
   customColor: ["다른 색 고르기", "Pick a color"],
   stickerSize: ["그림 크기", "Picture size"],
@@ -54,9 +56,15 @@ const texts = {
   saved: ["내 디자인에 저장했어요.", "Saved to My designs."],
   saveFull: ["저장할 자리가 가득 찼어요. 안 쓰는 디자인을 지워 주세요.", "Your list is full. Please remove an old design first."],
   mineEmpty: ["아직 저장한 디자인이 없어요.", "No saved designs yet."],
+  mineExport: ["내보내기", "Export"],
+  mineImport: ["가져오기", "Import"],
+  mineFile: ["폴더 꾸미기 디자인", "Decorate Folder designs"],
+  exported: ["디자인 {n}개를 파일로 저장했어요.", "Designs saved to a file: {n}."],
+  imported: ["디자인 {n}개를 가져왔어요.", "Designs imported: {n}."],
+  importNothing: ["새로 가져올 디자인이 없어요. 이미 다 있어요.", "No new designs to import. You already have them all."],
   remove: ["지우기", "Remove"],
   photoPick: ["내 사진 고르기", "Pick photo"],
-  photoDesc: ["사진이나 ICO 파일을 창에 끌어다 놓아도 돼요.", "You can also drag and drop a photo or ICO file here."],
+  photoDesc: ["사진이나 ICO 파일을 끌어다 놓거나 Ctrl+V로 붙여넣어도 돼요.", "Drop a photo or ICO file here, or paste an image with Ctrl+V."],
   photoOnFolder: ["폴더에 얹기", "On folder"],
   photoAsFolder: ["사진 그대로", "Photo only"],
   photoOther: ["다른 사진 고르기", "Another photo"],
@@ -109,6 +117,7 @@ const texts = {
   errDriveRoot: ["드라이브 전체는 꾸밀 수 없어요", "Can't decorate a whole drive"],
   errSystemFolder: ["Windows가 쓰는 폴더예요", "This folder is used by Windows"],
   errNotOurs: ["이 앱으로 꾸민 폴더가 아니에요", "This folder wasn't decorated here"],
+  errDesigns: ["이 앱에서 내보낸 디자인 파일이 아니거나 망가졌어요.", "Not a design file from this app, or it's damaged."],
   dFace: ["방긋", "Smile"],
   dLeft: ["산책", "Walk"],
   dRight: ["마중", "Greet"],
@@ -125,20 +134,44 @@ const texts = {
   dStar: ["별", "Star"],
   dHeart: ["하트", "Heart"],
   dCloud: ["구름", "Cloud"],
+  dDocs: ["문서", "Docs"],
+  dDownload: ["내려받기", "Downloads"],
+  dCode: ["코드", "Code"],
+  dSport: ["운동", "Sports"],
+  dHealth: ["건강", "Health"],
+  dFamily: ["가족", "Family"],
+  dCook: ["요리", "Cooking"],
+  dMovie: ["영화", "Movies"],
+  dMoney: ["돈", "Money"],
+  dHome: ["집", "Home"],
+  dGift: ["선물", "Gift"],
+  dArt: ["그림", "Art"],
 } as const;
 
 export type Key = keyof typeof texts;
-export type Language = "ko" | "en";
+
+/** 언어를 더하려면 여기에 이름을 적고, 한국어와 영어가 아니면 src/text.ja.ts처럼 파일을 만들어 more에 넣는다. */
+export const LANGUAGES = { ko: "한국어", en: "English", ja: "日本語" } as const;
+export type Language = keyof typeof LANGUAGES;
+const more: Partial<Record<Language, Partial<Record<Key, string>>>> = { ja };
 
 let language: Language = "ko";
+
+/** 처음 켰을 때는 Windows 언어를 따르고, 없는 언어면 영어로 보인다. */
+export function firstLanguage(): Language {
+  const code = navigator.language.split("-")[0];
+  return code in LANGUAGES ? (code as Language) : "en";
+}
 
 export function setLanguage(next: Language) {
   language = next;
   document.documentElement.lang = next;
 }
 
+/** 번역이 빠진 글은 영어로 보인다. */
 export function t(key: Key, values: Record<string, string | number> = {}): string {
-  return texts[key][language === "ko" ? 0 : 1].replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ""));
+  const text = language === "ko" ? texts[key][0] : (more[language]?.[key] ?? texts[key][1]);
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ""));
 }
 
 /** Rust가 준 오류. 아는 이름이면 풀어 쓰고, 아니면 Windows가 준 말을 그대로 보인다. */

@@ -12,7 +12,7 @@
 
 - **버그 알리기:** 잘 안 되는 점을 [이슈 쓰기](https://github.com/JungMK0720/decorate-folder/issues/new/choose)의 "버그 알리기" 양식으로 알려 주세요.
 - **아이디어 제안:** 있으면 좋을 기능을 [이슈 쓰기](https://github.com/JungMK0720/decorate-folder/issues/new/choose)의 "아이디어 제안" 양식으로 남겨 주세요.
-- **번역:** `src/text.ts`에 있는 한국어와 영어 문구를 더 자연스럽게 다듬어 주세요.
+- **번역:** `src/text.ts`에 있는 한국어와 영어 문구를 더 자연스럽게 다듬어 주세요. 일본어는 `src/text.ja.ts`에 있고, 다른 언어도 이 파일처럼 새로 만들어 `src/text.ts`의 `LANGUAGES`와 `more`에 더하면 돼요.
 - **확인:** 다른 사람이 올린 버그가 다시 일어나는지 확인하거나, 앱을 써 보고 불편한 점을 알려 주세요.
 - **코드:** 버그를 고치거나 기능을 더해 주세요.
 
@@ -44,6 +44,7 @@
 - `src/main.ts`: 화면과 동작
 - `src/designs.ts`: 디자인과 그리기
 - `src/text.ts`: 화면의 모든 글(한국어, 영어)
+- `src/text.ja.ts`: 일본어. 빠진 글은 영어로 보여요
 - `src/styles.css`: 모양
 - `src-tauri/src/folder.rs`: 폴더에 아이콘 입히고 되돌리기
 - `src-tauri/src/icon.rs`: 그림 읽기, 배경 지우기, ICO 만들기
@@ -107,7 +108,7 @@ Please read [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) so everyone feels comfortab
 
 - **Report a bug:** Tell us what went wrong with the "Bug report" form in [New issue](https://github.com/JungMK0720/decorate-folder/issues/new/choose).
 - **Share an idea:** Suggest a feature with the "Feature request" form in [New issue](https://github.com/JungMK0720/decorate-folder/issues/new/choose).
-- **Translate:** Improve the Korean and English text in `src/text.ts`.
+- **Translate:** Improve the Korean and English text in `src/text.ts`. Japanese is in `src/text.ja.ts`. To add another language, create a file like it and add it to `LANGUAGES` and `more` in `src/text.ts`.
 - **Test and check:** Confirm reported bugs or share anything that feels awkward when using the app.
 - **Code:** Fix bugs or add features.
 
@@ -139,6 +140,7 @@ The dev app changes real folders, so test with a new practice folder.
 - `src/main.ts`: UI and interactions
 - `src/designs.ts`: Designs and drawing logic
 - `src/text.ts`: All UI text (Korean and English)
+- `src/text.ja.ts`: Japanese; missing text falls back to English
 - `src/styles.css`: Styling
 - `src-tauri/src/folder.rs`: Applying and restoring folder icons
 - `src-tauri/src/icon.rs`: Reading images, removing backgrounds, and creating ICO files
