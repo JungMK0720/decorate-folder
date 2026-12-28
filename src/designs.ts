@@ -19,6 +19,15 @@ export interface Design {
   only: boolean;
 }
 
+/** 그림을 옮기고 키울 수 있는 만큼 */
+export const MOVE_LIMIT = 220;
+export const SCALE_MIN = 0.3;
+export const SCALE_MAX = 1.6;
+/** 직접 입력하는 글자 수 */
+export const TEXT_LIMIT = 12;
+/** 저장하는 사진의 크기 */
+const SAVED_PHOTO = 512;
+
 export const COLORS = {
   cYellow: "#F5B83D",
   cCoral: "#EF8C82",
@@ -29,7 +38,8 @@ export const COLORS = {
   cPink: "#F4A9C0",
 } as const;
 
-export const EMOJI = [..."📷🎵🎮📚💼🧳🌸⭐💖🌙🔥🍀🐱🐰🐻🐧🍓🍰☕🎨🎬💰🏠🎁"];
+/** 글자 하나짜리만 넣는다. 여러 개가 합쳐진 이모지는 쪼개진다. */
+export const EMOJI = [..."📷🎵🎮📚💼🧳🌸⭐💖🌙🔥🍀🐱🐰🐻🐧🍓🍰☕🎨🎬💰🏠🎁📄📝📥📦💾💻📱🔧🔒🔑📌📅📊📧💡🔬🎓🎧🎤🎸⚽🏀🏃💪💊🏥👪👶🎂🎉🛒👕🍳🍕🌈🌊🌲🌻🚗🚀"];
 
 export const plain = (color: string = COLORS.cYellow, picture: Picture | null = null): Design => ({
   color, picture, x: 0, y: 0, scale: 1, only: false,
@@ -49,6 +59,8 @@ const dogs: Record<Buddy, [string, Key, keyof typeof COLORS][]> = {
 const things: [string, Key, keyof typeof COLORS][] = [
   ["📷", "dPhoto", "cCoral"], ["🎵", "dMusic", "cYellow"], ["🎮", "dGame", "cPink"], ["📚", "dStudy", "cMint"], ["💼", "dWork", "cSky"],
   ["🧳", "dTravel", "cYellow"], ["🌸", "dFlower", "cMint"], ["⭐", "dStar", "cViolet"], ["💖", "dHeart", "cSky"], ["☁️", "dCloud", "cCoral"],
+  ["📄", "dDocs", "cSky"], ["📥", "dDownload", "cMint"], ["💻", "dCode", "cViolet"], ["⚽", "dSport", "cYellow"], ["💊", "dHealth", "cMint"], ["👪", "dFamily", "cPink"],
+  ["🍳", "dCook", "cCoral"], ["🎬", "dMovie", "cYellow"], ["💰", "dMoney", "cMint"], ["🏠", "dHome", "cSky"], ["🎁", "dGift", "cViolet"], ["🎨", "dArt", "cPink"],
 ];
 
 const dogDesigns = (buddy: Buddy) =>
@@ -107,22 +119,32 @@ function inkOn(color: string) {
   return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? "#4A3524" : "#FFFFFF";
 }
 
+/** 화면에 붙이지 않는 캔버스. 대비 테마에서는 화면에 붙은 캔버스에 쓰는 이모지가 흑백이 된다. */
+const desk = document.createElement("canvas");
 const turn = new WeakMap<HTMLCanvasElement, number>();
 
 /** 미리보기와 실제 아이콘이 똑같도록 둘 다 이 함수로 그린다. */
 export async function paint(canvas: HTMLCanvasElement, design: Design) {
   const mine = (turn.get(canvas) ?? 0) + 1;
   turn.set(canvas, mine);
-  const { picture, only } = design;
+  const { picture } = design;
   let image: HTMLImageElement | null = null;
   if (picture?.kind === "dog") image = await loadImage(dogUrl(picture.name));
   if (picture?.kind === "photo") image = await loadImage(photoUrl(picture));
   // 기다리는 사이에 더 새로운 그림이 왔으면 그만둔다
   if (turn.get(canvas) !== mine) return;
 
+  [desk.width, desk.height] = [canvas.width, canvas.height];
+  draw(desk.getContext("2d")!, design, image);
   const c = canvas.getContext("2d")!;
-  c.setTransform(canvas.width / 512, 0, 0, canvas.height / 512, 0, 0);
-  c.clearRect(0, 0, 512, 512);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, canvas.width, canvas.height);
+  c.drawImage(desk, 0, 0);
+}
+
+function draw(c: CanvasRenderingContext2D, design: Design, image: HTMLImageElement | null) {
+  const { picture, only } = design;
+  c.setTransform(c.canvas.width / 512, 0, 0, c.canvas.height / 512, 0, 0);
   c.imageSmoothingQuality = "high";
   if (!only || !picture) drawFolder(c, design.color);
   if (!picture) return;
@@ -163,6 +185,38 @@ export function savedDesigns(): Design[] {
   }
 }
 
+/** 내보낸 파일을 읽는다. 남이 만든 파일일 수 있으므로 아는 것만 골라 새로 담고, 하나라도 이상하면 모두 거절한다. */
+export async function readDesigns(text: string): Promise<Design[]> {
+  try {
+    const { app, designs } = JSON.parse(text);
+    if (app !== FILE_MARK || !Array.isArray(designs)) throw 0;
+    return await Promise.all(designs.map(readDesign));
+  } catch {
+    throw "errDesigns";
+  }
+}
+
+const FILE_MARK = "decorate-folder";
+export const designsFile = (designs: Design[]) => JSON.stringify({ app: FILE_MARK, version: 1, designs });
+
+async function readDesign({ color, picture, x, y, scale, only }: Design): Promise<Design> {
+  const between = (v: number, min: number, max: number) => typeof v === "number" && v >= min && v <= max;
+  const good = typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) && typeof only === "boolean"
+    && between(x, -MOVE_LIMIT, MOVE_LIMIT) && between(y, -MOVE_LIMIT, MOVE_LIMIT) && between(scale, SCALE_MIN, SCALE_MAX);
+  if (!good) throw 0;
+  return { color, picture: picture && (await readPicture(picture)), x, y, scale, only };
+}
+
+async function readPicture(picture: Picture): Promise<Picture> {
+  if (picture.kind === "dog" && Object.hasOwn(files, `./assets/${picture.name}.svg`)) return { kind: "dog", name: picture.name };
+  if (picture.kind === "emoji" && typeof picture.text === "string" && picture.text && picture.text.length <= TEXT_LIMIT) return { kind: "emoji", text: picture.text };
+  if (picture.kind === "photo" && /^data:image\/(webp|png);base64,[a-z0-9+/]+=*$/i.test(picture.original)) {
+    const image = await loadImage(picture.original);
+    if (Math.max(image.naturalWidth, image.naturalHeight) <= SAVED_PHOTO) return { kind: "photo", original: picture.original, cleaned: null, clean: false };
+  }
+  throw 0;
+}
+
 /** 자리가 없으면 false */
 export function writeDesigns(list: Design[]): boolean {
   try {
@@ -177,7 +231,7 @@ export async function saveDesign(design: Design): Promise<boolean> {
   let picture = design.picture;
   if (picture?.kind === "photo") {
     const image = await loadImage(photoUrl(picture));
-    const fit = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+    const fit = Math.min(1, SAVED_PHOTO / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.naturalWidth * fit));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * fit));

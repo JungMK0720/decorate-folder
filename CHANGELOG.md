@@ -1,5 +1,27 @@
 # 변경 기록
 
+## 2.2.0
+
+복사한 그림을 바로 붙여넣고 디자인을 옮길 수 있게 되었으며, 일본어 화면과 더 많은 추천 디자인·이모지가 추가되었어요.
+
+- 캡처하거나 복사한 그림을 `Ctrl+V`로 바로 붙여넣을 수 있어요.
+- "내 디자인"을 파일 하나로 내보내고 다른 PC에서 가져올 수 있어요. 가져와도 원래 있던 디자인은 그대로 유지돼요.
+- 일본어 화면을 추가했어요. 설정에서 언어를 고를 수 있어요.
+- 추천 디자인은 22개에서 34개로, 이모지 탭의 이모지는 24개에서 64개로 늘었어요.
+- Windows 대비 테마(고대비)에서 선택한 항목과 스위치, 색이 잘 보이도록 고쳤어요.
+- 그림을 화살표 키로도 옮길 수 있다는 안내를 화면과 화면 낭독기에 넣었어요.
+
+**English**
+
+You can now paste copied images directly, move your saved designs between PCs, switch the app to Japanese, and pick from more recommended designs and emojis.
+
+- Paste captured or copied images directly with `Ctrl+V`.
+- Export "My designs" as a single file and import them on another PC. Your existing designs stay untouched when you import.
+- Added a Japanese interface. You can choose it in Settings.
+- Expanded recommended designs from 22 to 34, and emojis in the Emoji tab from 24 to 64.
+- Improved visibility of selected items, switches, and colors in Windows contrast themes (high contrast).
+- Added a hint on screen and for screen readers noting that you can also move the picture with the arrow keys.
+
 ## 2.1.0
 
 설치 파일을 한 번에 내려받을 수 있게 바뀌고, 앱 안에서 프로젝트를 응원할 수 있는 버튼이 추가되었어요.

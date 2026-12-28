@@ -152,6 +152,77 @@ try {
   await until(`!document.querySelector(".ask")`);
   assert(fs.existsSync(hidden));
 
+  // 파일을 고르는 창은 누를 수 없으니, 정해 둔 답을 돌려주게 한다
+  const answer = (file) => page(`{
+    window.realFetch ??= window.fetch;
+    window.fetch = (url, ...rest) => decodeURIComponent(url).includes("plugin:dialog")
+      ? Promise.resolve(new Response(${JSON.stringify(JSON.stringify(file))}, { headers: { "Tauri-Response": "ok", "Content-Type": "application/json" } }))
+      : window.realFetch(url, ...rest);
+  }`);
+
+  // 복사한 그림을 붙여넣으면 배경 지우기까지 되고, 글자를 쓰던 중이면 글자가 먼저다
+  const paste = (selector, text) => page(`(async () => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 900, height: 900 });
+    const c = canvas.getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, 900, 900);
+    c.fillStyle = "#06c"; c.fillRect(300, 300, 300, 300);
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([await new Promise((done) => canvas.toBlob(done))], "image.png", { type: "image/png" }));
+    if (${JSON.stringify(text)}) clipboardData.setData("text/plain", ${JSON.stringify(text)});
+    const event = new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true });
+    document.querySelector(${JSON.stringify(selector)}).dispatchEvent(event);
+    return event.defaultPrevented;
+  })()`);
+  await press("다른 폴더 꾸미기");
+  await drop([folders[1]]);
+  await press("이모지");
+  assert.equal(await paste("input[type=text]", "글자"), false);
+  assert.equal(await paste("body", ""), true);
+  await until(`document.querySelector(".ways")`);
+  assert(await page(`document.querySelector(".switch").checked`), "붙여넣은 그림의 배경을 지우지 않았어요");
+  assert.equal(await page(`document.querySelector(".preview").getAttribute("aria-description")`), "그림을 끌거나 화살표 키로 옮겨요.");
+
+  // 내 디자인을 내보내고, 지운 뒤 다시 가져오기. 이상한 파일은 거절한다
+  await press("자세히 조절");
+  await press("내 디자인 저장");
+  await until(`document.querySelector("#toast.show")?.textContent.includes("저장했어요")`);
+  await press("조절 끝내기");
+  await press("내 디자인");
+  const file = path.join(work, "디자인.json");
+  await answer(file);
+  await press("내보내기");
+  await until(`document.querySelector("#toast.show")?.textContent.includes("1개를 파일로")`);
+  await press("가져오기");
+  await until(`document.querySelector("#toast.show")?.textContent.includes("새로 가져올 디자인이 없어요")`);
+  await press("×");
+  await until(`!document.querySelector(".mine")`);
+  await press("가져오기");
+  await until(`document.querySelectorAll(".mine").length === 1`);
+  const exported = JSON.parse(fs.readFileSync(file, "utf8"));
+  const [design] = exported.designs;
+  const photo = design.picture;
+  const bad = [
+    { ...design, color: "red" }, { ...design, x: 9999 }, { ...design, scale: "1" }, { ...design, picture: { kind: "dog", name: "../x" } },
+    { ...design, picture: { ...photo, original: "https://example.com/a.png" } }, { ...design, picture: { ...photo, original: "data:image/png;base64,AAAA" } }, null,
+  ];
+  for (const one of bad) {
+    fs.writeFileSync(file, JSON.stringify({ ...exported, designs: [{ ...design, x: 5 }, one] }));
+    await page(`document.querySelector("#toast").textContent = ""`);
+    await press("가져오기");
+    await until(`document.querySelector("#toast").textContent.includes("디자인 파일이 아니거나")`);
+    assert.equal(await page(`JSON.parse(localStorage.designs).length`), 1, JSON.stringify(one));
+  }
+  await press("적용하기");
+  await until(`document.querySelector(".ask")`);
+  await answer(null);
+
+  // 일본어로 바꿨다가 돌아오기
+  await click(".gear");
+  await press("日本語");
+  await until(`document.querySelector("h1").textContent === "設定" && document.documentElement.lang === "ja"`);
+  await press("한국어");
+  await press("돌아가기");
+
   // 목록에 나오고, 모두 원래대로 돌아가는지
   await press("꾸민 폴더 보기");
   await until(`document.querySelectorAll(".item").length === 3`);

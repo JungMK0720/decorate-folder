@@ -5,7 +5,8 @@ use image::imageops::{self, FilterType};
 use image::{
     DynamicImage, ExtendedColorType, ImageDecoder, ImageReader, ImageResult, Limits, Rgba, RgbaImage,
 };
-use std::io::Cursor;
+use std::fs::File;
+use std::io::{BufRead, BufReader, Cursor, Seek};
 use std::path::Path;
 
 pub const SIZES: [u32; 9] = [256, 128, 64, 48, 40, 32, 24, 20, 16];
@@ -30,6 +31,11 @@ impl Source {
         open(path).map(Self::new)
     }
 
+    /// 붙여넣은 그림처럼 파일이 없는 것
+    pub fn read(bytes: &[u8]) -> Result<Self, String> {
+        load(Cursor::new(bytes)).map(Self::new)
+    }
+
     fn new(original: RgbaImage) -> Self {
         let cleaned = remove_uniform_background(&original);
         Self { original, cleaned }
@@ -38,11 +44,15 @@ impl Source {
 
 /// 사진을 똑바로 돌려 읽고, 크면 [`WORK`]까지 줄인다.
 pub fn open(path: &Path) -> Result<RgbaImage, String> {
-    decode(path).map(|image| shrink(image.into_rgba8())).map_err(|_| "errPicture".into())
+    load(BufReader::new(File::open(path).map_err(|_| "errPicture")?))
 }
 
-fn decode(path: &Path) -> ImageResult<DynamicImage> {
-    let mut reader = ImageReader::open(path)?.with_guessed_format()?;
+fn load(file: impl BufRead + Seek) -> Result<RgbaImage, String> {
+    decode(file).map(|image| shrink(image.into_rgba8())).map_err(|_| "errPicture".into())
+}
+
+fn decode(file: impl BufRead + Seek) -> ImageResult<DynamicImage> {
+    let mut reader = ImageReader::new(file).with_guessed_format()?;
     let mut limits = Limits::default();
     limits.max_image_width = Some(20_000);
     limits.max_image_height = Some(20_000);
@@ -299,6 +309,8 @@ mod tests {
         let jpg = dir.path().join("사진.jpg");
         DynamicImage::ImageRgba8(ring()).into_rgb8().save(&jpg).unwrap();
         assert!(Source::open(&jpg).unwrap().cleaned.is_some());
+        assert!(Source::read(&std::fs::read(&jpg).unwrap()).unwrap().cleaned.is_some());
+        assert!(Source::read(b"not an image").is_err());
         let broken = dir.path().join("a.png");
         std::fs::write(&broken, b"not an image").unwrap();
         assert!(Source::open(&broken).is_err());

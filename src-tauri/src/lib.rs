@@ -76,7 +76,17 @@ fn sort_dropped(paths: Vec<PathBuf>) -> Dropped {
 
 #[tauri::command(async)]
 fn open_photo(path: PathBuf) -> Result<Photo, String> {
-    let source = Source::open(&path)?;
+    photo(Source::open(&path)?)
+}
+
+/// 붙여넣은 그림(`data:image/...;base64,...`)을 연다.
+#[tauri::command(async)]
+fn open_pasted(picture: String) -> Result<Photo, String> {
+    let (_, base64) = picture.split_once(";base64,").ok_or("errPicture")?;
+    photo(Source::read(&STANDARD.decode(base64).map_err(|_| "errPicture")?)?)
+}
+
+fn photo(source: Source) -> Result<Photo, String> {
     let url = |image| Ok::<_, String>(data_url("image/png", &icon::encode_png(image)?));
     Ok(Photo { original: url(&source.original)?, cleaned: source.cleaned.as_ref().map(url).transpose()? })
 }
@@ -134,6 +144,22 @@ fn save_ico(folder: PathBuf, to: PathBuf) -> Result<(), String> {
     let icon = folder::current_icon(&folder).ok_or("errNotOurs")?;
     // fs::copy는 숨김 속성까지 옮기므로 내용만 쓴다
     fs::read(icon).and_then(|ico| fs::write(to, ico)).map_err(|e| e.to_string())
+}
+
+/// 내 디자인을 파일로 내보낸다.
+#[tauri::command(async)]
+fn write_designs(to: PathBuf, text: String) -> Result<(), String> {
+    fs::write(to, text).map_err(|e| e.to_string())
+}
+
+/// 내보낸 디자인 파일을 읽는다. 내용이 맞는지는 화면이 확인한다.
+#[tauri::command(async)]
+fn read_designs(path: PathBuf) -> Result<String, String> {
+    // 화면이 저장할 수 있는 양보다 큰 파일은 볼 것도 없다
+    if fs::metadata(&path).map_err(|e| e.to_string())?.len() > 16 * 1024 * 1024 {
+        return Err("errDesigns".into());
+    }
+    fs::read_to_string(path).map_err(|_| "errDesigns".into())
 }
 
 /// 놓은 그림과 폴더에서 ICO 파일로 바꿀 것을 찾는다.
@@ -194,6 +220,9 @@ pub fn start() {
         .invoke_handler(tauri::generate_handler![
             sort_dropped,
             open_photo,
+            open_pasted,
+            write_designs,
+            read_designs,
             apply,
             restore,
             show,

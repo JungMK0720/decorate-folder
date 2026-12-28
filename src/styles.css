@@ -86,9 +86,9 @@ main.top { justify-content: flex-start; }
 .grid.ways { flex: none; grid-template-columns: 1fr 1fr; overflow: visible; }
 .cell { width: 100%; border-radius: 20px; background: var(--bg); border: 3px solid transparent; padding: 4px 6px 5px; font-size: 14px; color: var(--muted); }
 .four .cell { background: var(--card); }
-.cell canvas { width: 82px; height: 82px; display: block; margin: 0 auto; }
+.cell canvas { width: 100%; max-width: 82px; height: auto; display: block; margin: 0 auto; }
 .ways .cell { font-size: 17px; padding: 10px; }
-.ways canvas { width: 120px; height: 120px; margin-bottom: 4px; }
+.ways canvas { max-width: 120px; margin-bottom: 4px; }
 .cell:hover { border-color: var(--line); }
 .cell.on { border-color: var(--pop); color: var(--text); }
 .mine { position: relative; }
@@ -103,7 +103,7 @@ input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
 .stack > .btn { align-self: flex-start; }
 .stack > .custom { justify-content: flex-start; }
 .stack:has(> input) { overflow: hidden; }
-.middle { align-items: center; justify-content: center; }
+.middle { align-items: center; justify-content: center; text-align: center; }
 .middle > .btn { align-self: center; }
 .middle img { height: 150px; }
 input[type="text"] { width: 100%; font: 17px Jua, "Malgun Gothic", sans-serif; padding: 9px 16px; border-radius: 18px; border: 2px solid var(--line); background: var(--bg); color: var(--text); }
@@ -153,8 +153,38 @@ pre { flex: 1; min-height: 0; overflow: auto; padding-right: 8px; text-align: le
 #toast.show { opacity: 1; translate: -50% 0; visibility: visible; }
 
 .bob { animation: bob 2.4s ease-in-out infinite; }
+/* 일본어는 Jua에 글자가 없어 Windows 글꼴로 보인다 */
+:root:lang(ja) :is(body, h1, h2, b, small, button, header, .row, .bubble, .name, .custom, #toast, #drop, input) { font-family: "Yu Gothic UI", Meiryo, sans-serif; }
+:root:lang(ja) :is(h1, h2, b, button, .bubble, #toast, #drop) { font-weight: 600; }
+:root:lang(ja) body { word-break: auto-phrase; }
+:root:lang(ja) .tabs button { padding-inline: 11px; }
+:root:lang(ja) .gear { font-family: "Segoe UI Symbol", sans-serif; }
+
 .enter main { animation: enter .25s ease-out; }
 @keyframes bob { 50% { translate: 0 -10px; } }
 @keyframes enter { from { opacity: 0; translate: 0 10px; } }
 :root[data-motion="off"] *, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
+
+/* Windows 대비 테마: 배경색이 모두 지워지므로 고른 것과 스위치를 시스템 색으로 다시 그린다 */
+@media (forced-colors: active) {
+  input[type="color"] { border-color: CanvasText; }
+  .btn, .gear, .remove, #toast { border: 2px solid ButtonBorder; }
+  .btn:disabled { opacity: 1; border-color: GrayText; }
+  .cell, .tabs button, .seg button { border: 3px solid Canvas; }
+  .cell.on, .pick .on, .friends .on { border-color: Highlight; outline: 3px solid Highlight; outline-offset: -1px; }
+  .cell:hover { border-color: Highlight; }
+  .tabs .on, .seg .on, .pick button.on::after { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  :focus-visible { outline: 3px solid CanvasText; outline-offset: 2px; }
+  .swatch, input[type="color"]::-webkit-color-swatch { forced-color-adjust: none; border-color: CanvasText; }
+  .swatch.on { box-shadow: 0 0 0 3px Canvas, 0 0 0 7px Highlight; }
+  .switch, input[type="range"], progress { forced-color-adjust: none; background: Canvas; border: 2px solid CanvasText; }
+  .switch::after { left: 2px; top: 2px; background: CanvasText; }
+  .switch:checked { background: Highlight; }
+  .switch:checked::after { background: HighlightText; }
+  input[type="range"] { height: 14px; }
+  input[type="range"]::-webkit-slider-thumb { background: Highlight; border-color: Canvas; box-shadow: 0 0 0 2px CanvasText; }
+  progress::-webkit-progress-bar { background: Canvas; }
+  progress::-webkit-progress-value { background: Highlight; }
+  .logo path:first-child { fill: CanvasText; }
+}

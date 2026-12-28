@@ -6,9 +6,10 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, type OpenDialogOptions, save as askWhere } from "@tauri-apps/plugin-dialog";
 import logo from "./assets/logo.svg?raw";
 import {
-  type Buddy, COLORS, type Design, dogUrl, EMOJI, loadImage, paint, type Picture, plain, recommended, saveDesign, savedDesigns, toPng, writeDesigns,
+  type Buddy, COLORS, type Design, designsFile, dogUrl, EMOJI, loadImage, MOVE_LIMIT, paint, type Picture, plain, readDesigns, recommended, saveDesign,
+  savedDesigns, SCALE_MAX, SCALE_MIN, TEXT_LIMIT, toPng, writeDesigns,
 } from "./designs";
-import { type Key, type Language, reason, setLanguage, t } from "./text";
+import { firstLanguage, type Key, type Language, LANGUAGES, reason, setLanguage, t } from "./text";
 
 type Screen = "choose" | "tutorial" | "home" | "edit" | "done" | "list" | "make" | "settings" | "license";
 type Tab = "tabRecommend" | "tabColor" | "tabEmoji" | "tabPhoto" | "tabMine";
@@ -31,7 +32,7 @@ const EXTENSIONS = ["png", "jpg", "jpeg", "gif", "bmp", "webp", "ico"];
 const settings = {
   buddy: null as Buddy | null,
   theme: "system" as "system" | "light" | "dark",
-  language: (navigator.language.startsWith("ko") ? "ko" : "en") as Language,
+  language: firstLanguage(),
   motion: true,
 };
 try {
@@ -53,6 +54,7 @@ const state = {
   photo: null as Photo | null,
   /** ICO 파일처럼 이미 아이콘이라 폴더에 얹지 않고 쓸 그림인가 */
   photoOnly: false,
+  /** 붙여넣은 그림이면 비어 있다 */
   photoPath: "",
   done: [] as string[],
   /** 방금 사진으로 만든 ICO를 따로 저장할지 묻는가 */
@@ -230,7 +232,7 @@ const screens: Record<Screen, () => Child[]> = {
     const { targets } = state;
     const usable = targets.map((x) => nameOf(x.folder));
     const name = usable.length > 1 ? t("moreFolders", { name: usable[0], n: usable.length - 1 }) : usable[0];
-    const canvas = el("canvas", { width: 600, height: 600, className: "preview", role: "img", "aria-label": name });
+    const canvas = el("canvas", { width: 600, height: 600, className: "preview", "aria-label": name });
     const bubble = el("div", { className: "bubble" });
     const applyButton = button(t("apply"), () => void work(applyDesign), "btn go");
 
@@ -238,6 +240,9 @@ const screens: Record<Screen, () => Child[]> = {
       const movable = !!state.design.picture;
       canvas.classList.toggle("movable", movable);
       canvas.tabIndex = movable ? 0 : -1;
+      // 화면 낭독기는 application일 때만 화살표 키를 앱에 넘겨준다
+      canvas.setAttribute("role", movable ? "application" : "img");
+      canvas.setAttribute("aria-description", movable ? t("bubbleDrag") : "");
       bubble.textContent = t(movable ? "bubbleDrag" : buddy() === "poodle" ? "bubblePoodle" : "bubbleMaltese");
       applyButton.disabled = !state.chosen;
       applyButton.title = state.chosen ? "" : t("chooseFirst");
@@ -323,7 +328,7 @@ const screens: Record<Screen, () => Child[]> = {
         el("h1", {}, t("settings")),
         row(t("friend"), choices(t("friend"), [face("poodle"), face("maltese")], buddy(), (who) => change({ buddy: who }), "friends")),
         row(t("theme"), choices(t("theme"), [["system", t("themeSystem")], ["light", t("themeLight")], ["dark", t("themeDark")]], settings.theme, (theme) => change({ theme }))),
-        row(t("language"), choices(t("language"), [["ko", "한국어"], ["en", "English"]], settings.language, (language) => change({ language }))),
+        row(t("language"), choices(t("language"), Object.entries(LANGUAGES) as [Language, string][], settings.language, (language) => change({ language }))),
         toggle(t("motion"), settings.motion, (motion) => save({ motion })),
         row(t("tutorialAgain"), button(t("tutorialAgainGo"), () => go("tutorial"), "btn ghost small")),
         row(t("listTitle"), all),
@@ -398,7 +403,7 @@ function tabPanel(change: Change, refill: () => void): Node {
     );
   }
   if (tab === "tabEmoji") {
-    const own = el("input", { type: "text", maxLength: 12, placeholder: t("emojiOwn"), "aria-label": t("emojiOwn"), value: "" });
+    const own = el("input", { type: "text", maxLength: TEXT_LIMIT, placeholder: t("emojiOwn"), "aria-label": t("emojiOwn"), value: "" });
     own.oninput = () => own.value.trim() && change({ picture: { kind: "emoji", text: own.value.trim() }, only: false });
     return el("div", { className: "stack" }, own, grid(...EMOJI.map((text) => {
       const picture: Picture = { kind: "emoji", text };
@@ -423,12 +428,15 @@ function tabPanel(change: Change, refill: () => void): Node {
   }
 
   const mine = savedDesigns();
-  if (!mine.length) return el("div", { className: "stack middle" }, dog("back"), el("p", {}, t("mineEmpty")));
-  return grid(...mine.map((saved, i) => {
+  const bring = button(t("mineImport"), () => void work(async () => { if (await importDesigns()) refill(); }), "btn ghost small");
+  if (!mine.length) return el("div", { className: "stack middle" }, dog("back"), el("p", {}, t("mineEmpty")), bring);
+  const cells = mine.map((saved, i) => {
     const remove = button("×", () => { writeDesigns(mine.filter((_, n) => n !== i)); refill(); }, "remove");
     remove.ariaLabel = remove.title = t("remove");
     return el("div", { className: "mine" }, cell(saved, "", false, () => change(structuredClone(saved)), `${t("tabMine")} ${i + 1}`), remove);
-  }));
+  });
+  return el("div", { className: "stack" }, grid(...cells),
+    el("div", { className: "actions" }, button(t("mineExport"), () => void work(exportDesigns), "btn ghost small"), bring));
 }
 
 function colorInput(change: Change) {
@@ -455,7 +463,7 @@ function adjustPanel(change: Change, refill: () => void): Node {
     node.setAttribute("aria-pressed", String(design.color === color));
     return node;
   });
-  const size = el("input", { type: "range", min: "30", max: "160", value: String(design.scale * 100) });
+  const size = el("input", { type: "range", min: String(SCALE_MIN * 100), max: String(SCALE_MAX * 100), value: String(design.scale * 100) });
   size.oninput = () => change({ scale: size.valueAsNumber / 100 });
   return el("div", { className: "stack" },
     el("div", { className: "row" }, t("folderColor"), el("div", { className: "swatches" }, ...swatches)),
@@ -470,7 +478,7 @@ function adjustPanel(change: Change, refill: () => void): Node {
 /** 그림을 마우스로 끌거나 화살표 키로 옮긴다. */
 function dragPicture(canvas: HTMLCanvasElement, change: Change) {
   const move = (dx: number, dy: number) => {
-    const inside = (v: number) => Math.max(-220, Math.min(220, v));
+    const inside = (v: number) => Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, v));
     change({ x: inside(state.design.x + dx), y: inside(state.design.y + dy) });
   };
   // movementX는 화면 배율에 따라 단위가 달라질 수 있어 위치 차이로 계산한다
@@ -511,11 +519,37 @@ async function pickFolders() {
   if (folders?.length) await receive(folders);
 }
 
+type Opened = Pick<Photo, "original" | "cleaned">;
+
 async function loadPhoto(path: string) {
-  const photo = await invoke<{ original: string; cleaned: string | null }>("open_photo", { path });
+  keepPhoto(await invoke<Opened>("open_photo", { path }), path);
   state.photoPath = path;
-  state.photoOnly = /\.ico$/i.test(path);
+}
+
+function keepPhoto(photo: Opened, name: string) {
+  state.photoPath = "";
+  state.photoOnly = /\.ico$/i.test(name);
   state.photo = { kind: "photo", ...photo, clean: !state.photoOnly && !!photo.cleaned };
+}
+
+/** 복사한 그림을 붙여넣는다. 글자를 쓰던 중이면 글자가 먼저다. */
+function paste(e: ClipboardEvent) {
+  if (!["home", "edit", "done"].includes(state.screen)) return;
+  const file = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/"));
+  const typing = (e.target as Element | null)?.matches?.("input[type=text]") && e.clipboardData?.getData("text/plain");
+  if (!file || typing) return;
+  e.preventDefault();
+  void work(async () => {
+    const picture = await new Promise<string>((done, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result as string);
+      reader.onerror = () => fail("errPicture");
+      reader.readAsDataURL(file);
+    });
+    keepPhoto(await invoke<Opened>("open_pasted", { picture }), file.name);
+    if (state.screen === "edit") putPhoto();
+    go(state.screen === "edit" ? "edit" : "home");
+  });
 }
 
 /** 불러온 그림을 지금 디자인에 쓴다. */
@@ -547,6 +581,28 @@ async function receive(paths: string[]) {
   go("edit");
 }
 
+const designFiles = () => [{ name: t("mineFile"), extensions: ["json"] }];
+
+async function exportDesigns() {
+  const designs = savedDesigns();
+  const to = await askWhere({ defaultPath: `${t("mineFile")}.json`, filters: designFiles() });
+  if (!to) return;
+  await invoke("write_designs", { to, text: designsFile(designs) });
+  toast(t("exported", { n: designs.length }));
+}
+
+/** 이미 있는 디자인은 그대로 두고, 없는 것만 더한다. 더했으면 true */
+async function importDesigns() {
+  const path = await open({ filters: designFiles() });
+  if (!path) return false;
+  const mine = savedDesigns();
+  const have = new Set(mine.map((x) => JSON.stringify(x)));
+  const added = (await readDesigns(await invoke<string>("read_designs", { path }))).filter((x) => !have.has(JSON.stringify(x)));
+  const full = !writeDesigns([...added, ...mine]);
+  toast(full ? t("saveFull") : added.length ? t("imported", { n: added.length }) : t("importNothing"));
+  return !full && !!added.length;
+}
+
 async function applyDesign() {
   await document.fonts.load("20px Jua");
   const picture = await toPng(state.design);
@@ -562,7 +618,8 @@ async function applyDesign() {
 function saveQuestion() {
   const box = el("div", { className: "panel ask" }, el("p", {}, t("saveAsk")), el("div", { className: "actions" },
     button(t("saveYes"), () => void work(async () => {
-      const to = await askWhere({ defaultPath: state.photoPath.replace(/\.[^.\\/]*$/, ".ico"), filters: [{ name: "ICO", extensions: ["ico"] }] });
+      const name = state.photoPath.replace(/\.[^.\\/]*$/, "") || nameOf(state.done[0]);
+      const to = await askWhere({ defaultPath: `${name}.ico`, filters: [{ name: "ICO", extensions: ["ico"] }] });
       if (!to) return;
       await invoke("save_ico", { folder: state.done[0], to });
       answered("saveDone");
@@ -677,6 +734,7 @@ async function matchWindow() {
 
 async function start() {
   systemDark.addEventListener("change", look);
+  document.addEventListener("paste", paste);
   look();
   go(settings.buddy ? "home" : "choose");
   await getCurrentWebview().onDragDropEvent(({ payload }) => {
