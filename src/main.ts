@@ -430,7 +430,7 @@ function tabPanel(change: Change, refill: () => void): Node {
   if (tab === "tabColor") {
     return grid(
       ...Object.entries(COLORS).map(([key, color]) => cell(plain(color), t(key as Key), state.chosen && design.color === color, () => change({ color, only: false }))),
-      colorInput(change),
+      el("label", { className: "custom" }, colorInput(change), t("customColor")),
       design.picture && button(t("noPicture"), () => { change({ picture: null, only: false }); refill(); }, "btn ghost small wide"),
     );
   }
@@ -477,9 +477,9 @@ function tabPanel(change: Change, refill: () => void): Node {
 }
 
 function colorInput(change: Change) {
-  const input = el("input", { type: "color", value: state.design.color, "aria-label": t("customColor") });
+  const input = el("input", { type: "color", value: state.design.color, title: t("customColor"), "aria-label": t("customColor") });
   input.oninput = () => change({ color: input.value });
-  return el("label", { className: "custom" }, input, t("customColor"));
+  return input;
 }
 
 const backgroundToggle = (photo: Photo, change: Change, refill: () => void) =>
@@ -503,8 +503,7 @@ function adjustPanel(change: Change, refill: () => void): Node {
   const size = el("input", { type: "range", min: String(SCALE_MIN * 100), max: String(SCALE_MAX * 100), value: String(design.scale * 100) });
   size.oninput = () => change({ scale: size.valueAsNumber / 100 });
   return el("div", { className: "stack" },
-    el("div", { className: "row" }, t("folderColor"), el("div", { className: "swatches" }, ...swatches)),
-    colorInput(change),
+    el("div", { className: "row" }, t("folderColor"), el("div", { className: "swatches" }, ...swatches, colorInput(change))),
     !!picture && el("label", { className: "row" }, t("stickerSize"), size),
     !!picture && el("div", { className: "row" }, t("bubbleDrag"), button(t("center"), () => change({ x: 0, y: 0 }), "btn ghost small")),
     picture?.kind === "photo" && backgroundToggle(picture, change, refill),

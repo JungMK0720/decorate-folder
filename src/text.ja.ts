@@ -49,7 +49,7 @@ export default {
   moreFolders: "{name} ほか {n} 個",
   bubblePoodle: "気に入ったものを選んでくださいね。きっと似合いますよ。",
   bubbleMaltese: "これはどうですか？いろいろクリックしてみてくださいね！",
-  bubbleDrag: "ドラッグか矢印キーで動かせます。ホイールか + - キーで大きさを変えられます。",
+  bubbleDrag: "ドラッグか矢印キーで移動、ホイールか + - キーで大きさを変えられます。",
   folderColor: "フォルダーの色",
   customColor: "ほかの色を選ぶ",
   stickerSize: "画像のサイズ",
