@@ -285,16 +285,20 @@ try {
   for (const folder of folders) assert.deepEqual(fs.readdirSync(folder), []);
   // 탐색기 우클릭 메뉴에 넣고 빼기. 스토어용 앱에는 이 설정이 없다
   const menu = `[...document.querySelectorAll(".row")].find((x) => x.textContent.startsWith("폴더 우클릭 메뉴에 넣기"))?.querySelector("input")`;
-  const registry = (key) => spawnSync("reg", ["query", `HKCU\\Software\\Classes\\Directory\\shell\\${key}`, "/ve"], { encoding: "utf8" });
+  // reg.exe는 한글 경로를 깨뜨려서 PowerShell로 읽는다
+  const registry = (key) => spawnSync("powershell", ["-NoProfile", "-Command",
+    `[Console]::OutputEncoding = [Text.Encoding]::UTF8; (Get-Item -LiteralPath 'HKCU:\\Software\\Classes\\Directory\\shell\\${key}' -ErrorAction Ignore).GetValue('')`], { encoding: "utf8" }).stdout.trim();
   if (family) assert(await page(`!${menu}`));
   else {
     // 시험용으로 만든 앱은 이름표(identifier)가 다르다
     const id = await invoke("plugin:app|identifier", {});
-    const wait = async (ok) => { for (let i = 0; i < 50 && !ok(); i++) await sleep(100); assert(ok()); };
+    const wait = async (ok) => { for (let i = 0; i < 20 && !ok(); i++) await sleep(200); assert(ok()); };
     await page(`${menu}.click()`);
-    await wait(() => registry(`${id}\\command`).stdout.includes(`"${target}" "%1"`));
+    await wait(() => registry(id) === "폴더 꾸미기");
+    const [, exe] = registry(`${id}\\command`).match(/^"(.+)" "%1"$/);
+    assert.equal(fs.realpathSync.native(exe), fs.realpathSync.native(target));
     await page(`${menu}.click()`);
-    await wait(() => registry(id).status !== 0);
+    await wait(() => !registry(id));
   }
   assert.deepEqual(fs.readdirSync(album).sort(), albumFiles);
   console.log(`버전 ${version}: 모두 잘 돼요`);
