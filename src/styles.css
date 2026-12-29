@@ -29,7 +29,7 @@ header .right { margin-left: auto; display: flex; gap: 14px; align-items: center
 .logo path:first-child { fill: var(--logo-back); }
 .link { font-size: 16px; padding: 4px 0; border-bottom: 2px solid var(--accent); }
 .gear { width: 40px; height: 40px; border-radius: 50%; background: var(--card); border: 2px solid var(--line); font: 24px/1 "Segoe UI Symbol", sans-serif; }
-main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 0 28px 28px; text-align: center; overflow: auto; }
+main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 8px; padding: 0 28px 28px; text-align: center; overflow: auto; }
 main.top { justify-content: flex-start; }
 
 .btn { border-radius: 22px; background: var(--accent); color: var(--on-accent); font-size: 20px; padding: 13px 32px; box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 72%, #000); transition: translate .1s, box-shadow .1s; }
@@ -93,6 +93,7 @@ main.top { justify-content: flex-start; }
 .cell.on { border-color: var(--pop); color: var(--text); }
 .mine { position: relative; }
 .remove { position: absolute; right: 2px; top: 2px; width: 26px; height: 26px; border-radius: 50%; background: var(--card); border: 2px solid var(--line); font: 16px/1 sans-serif; }
+.remove[data-sure] { width: auto; padding: 0 10px; border-radius: 13px; background: var(--pop); border-color: var(--pop); color: #3b1413; font: 14px/1 Jua, "Malgun Gothic", sans-serif; }
 .custom { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 15px; cursor: pointer; }
 .grid .custom { flex-direction: column; border-radius: 20px; background: var(--bg); }
 input[type="color"] { width: 44px; height: 44px; padding: 0; border: 3px solid var(--line); border-radius: 50%; background: none; cursor: pointer; }
@@ -113,7 +114,7 @@ input[type="range"]::-webkit-slider-thumb { appearance: none; width: 26px; heigh
 progress { appearance: none; width: 320px; height: 16px; border-radius: 8px; overflow: hidden; }
 progress::-webkit-progress-bar { background: var(--soft); }
 progress::-webkit-progress-value { background: var(--accent); border-radius: 8px; transition: width .2s; }
-.swatches { display: flex; gap: 8px; }
+.swatches { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .swatch { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--card); }
 .swatch.on { box-shadow: 0 0 0 3px var(--pop); }
 
@@ -121,6 +122,7 @@ progress::-webkit-progress-value { background: var(--accent); border-radius: 8px
 .set { flex: none; width: 640px; text-align: left; padding: 14px 26px 10px; }
 .set h1 { font-size: 28px; }
 .set .row { min-height: 50px; padding: 4px; }
+.row small { display: block; font: 12px/1.4 "Malgun Gothic", sans-serif; color: var(--muted); }
 .about { font-size: 13px; padding-top: 10px; text-align: center; }
 .seg { display: flex; background: var(--bg); border-radius: 18px; padding: 4px; }
 .seg button { font-size: 15px; padding: 6px 16px; border-radius: 14px; color: var(--muted); }

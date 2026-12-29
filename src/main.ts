@@ -1,12 +1,13 @@
 // 화면. 상태(state)가 바뀌면 go()로 화면 하나를 통째로 다시 그린다.
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, type OpenDialogOptions, save as askWhere } from "@tauri-apps/plugin-dialog";
 import logo from "./assets/logo.svg?raw";
 import {
-  type Buddy, COLORS, type Design, designsFile, dogUrl, EMOJI, loadImage, MOVE_LIMIT, paint, type Picture, plain, readDesigns, recommended, saveDesign,
+  type Buddy, COLORS, type Design, designNote, designsFile, dogUrl, EMOJI, loadImage, MOVE_LIMIT, paint, type Picture, plain, readDesigns, readNote, recommended, saveDesign,
   savedDesigns, SCALE_MAX, SCALE_MIN, TEXT_LIMIT, toPng, writeDesigns,
 } from "./designs";
 import { firstLanguage, type Key, type Language, LANGUAGES, reason, setLanguage, t } from "./text";
@@ -14,7 +15,7 @@ import { firstLanguage, type Key, type Language, LANGUAGES, reason, setLanguage,
 type Screen = "choose" | "tutorial" | "home" | "edit" | "done" | "list" | "make" | "settings" | "license";
 type Tab = "tabRecommend" | "tabColor" | "tabEmoji" | "tabPhoto" | "tabMine";
 type Photo = Extract<Picture, { kind: "photo" }>;
-interface Target { folder: string; styled: boolean; error: string | null }
+interface Target { folder: string; styled: boolean; design: string | null; error: string | null }
 interface Outcome { folder: string; error: string | null }
 interface Styled { folder: string; icon: string }
 interface Job { picture: string; ico: string }
@@ -34,6 +35,8 @@ const settings = {
   theme: "system" as "system" | "light" | "dark",
   language: firstLanguage(),
   motion: true,
+  /** 탐색기 우클릭 메뉴에 넣었는가 */
+  menu: false,
 };
 try {
   Object.assign(settings, JSON.parse(localStorage.getItem("settings") ?? "{}"));
@@ -59,6 +62,8 @@ const state = {
   done: [] as string[],
   /** 방금 사진으로 만든 ICO를 따로 저장할지 묻는가 */
   askSave: false,
+  /** 꾸민 폴더 목록에서 찾는 글자 */
+  find: "",
 };
 
 const buddy = () => settings.buddy ?? "poodle";
@@ -110,7 +115,22 @@ function choices<T extends string>(label: string, items: [T, Child][], now: T, p
   return el("div", { className, role: "group", "aria-label": label }, ...nodes);
 }
 
-const toggle = (label: string, checked: boolean, change: (on: boolean) => void) => {
+/** 되돌릴 수 없는 일은 4초 안에 한 번 더 눌러야 한다. */
+function sureButton(label: string, ask: string, job: () => void, className: string, asking?: (on: boolean) => void) {
+  const mark = (on: boolean) => {
+    node.toggleAttribute("data-sure", on);
+    node.textContent = on ? ask : label;
+    asking?.(on);
+  };
+  const node = button(label, () => {
+    if (node.hasAttribute("data-sure")) return job();
+    mark(true);
+    setTimeout(() => mark(false), 4000);
+  }, className);
+  return node;
+}
+
+const toggle = (label: Child, checked: boolean, change: (on: boolean) => void) => {
   const input = el("input", { type: "checkbox", className: "switch", role: "switch", checked });
   input.onchange = () => change(input.checked);
   return el("label", { className: "row" }, label, input);
@@ -169,6 +189,7 @@ const goBack = (to: () => Screen) => button(t("back"), () => go(to()), "link");
 
 /** 설정이나 목록으로 간다. 돌아올 곳을 기억한다. */
 function leave(to: Screen) {
+  if (to === "list") state.find = "";
   if (state.screen !== "settings" && state.screen !== "list") state.from = state.screen === "done" ? "home" : state.screen;
   go(to);
 }
@@ -189,6 +210,7 @@ const screens: Record<Screen, () => Child[]> = {
     const start = button(t("chooseGo"), () => {
       save({ buddy: who });
       go("tutorial");
+      arrive();
     });
     return [el("main", {}, el("h1", {}, t("chooseTitle")), el("p", {}, t("chooseDesc")), cards, start)];
   },
@@ -246,6 +268,8 @@ const screens: Record<Screen, () => Child[]> = {
       bubble.textContent = t(movable ? "bubbleDrag" : buddy() === "poodle" ? "bubblePoodle" : "bubbleMaltese");
       applyButton.disabled = !state.chosen;
       applyButton.title = state.chosen ? "" : t("chooseFirst");
+      const size = body.querySelector<HTMLInputElement>("input[type=range]");
+      if (size) size.value = String(state.design.scale * 100);
       if (!state.chosen && state.icon) void showIcon(canvas, state.icon);
       else void paint(canvas, state.design).catch(() => toast(t("errPicture")));
     };
@@ -300,12 +324,24 @@ const screens: Record<Screen, () => Child[]> = {
     const box = el("div", { className: "folders" });
     void invoke<Styled[]>("styled_folders").then((folders) => {
       if (!folders.length) box.replaceChildren(el("div", { className: "empty" }, dog("back"), el("p", {}, t("listEmpty"))));
-      else box.replaceChildren(...folders.map(({ folder, icon }) => el("div", { className: "item" },
-        el("img", { src: icon, alt: "" }),
-        el("div", { className: "name", title: folder }, el("b", {}, nameOf(folder)), el("small", {}, folder)),
-        button(t("doneShow"), () => void work(() => invoke("show", { path: folder })), "btn ghost small"),
-        button(t("listChange"), () => void work(() => receive([folder])), "btn ghost small"),
-        button(t("restore"), () => void work(() => restoreFolders([folder], "list")), "btn ghost small"))));
+      else {
+        const items = folders.map(({ folder, icon }) => el("div", { className: "item" },
+          el("img", { src: icon, alt: "" }),
+          el("div", { className: "name", title: folder }, el("b", {}, nameOf(folder)), el("small", {}, folder)),
+          button(t("doneShow"), () => void work(() => invoke("show", { path: folder })), "btn ghost small"),
+          button(t("listChange"), () => void work(() => receive([folder])), "btn ghost small"),
+          button(t("restore"), () => void work(() => restoreFolders([folder], "list")), "btn ghost small")));
+        const none = el("p", { role: "status" });
+        const find = el("input", { type: "text", placeholder: t("find"), "aria-label": t("find"), value: state.find });
+        const same = (text: string) => text.normalize().toLowerCase();
+        find.oninput = () => {
+          state.find = find.value;
+          items.forEach((item, i) => (item.hidden = !same(folders[i].folder).includes(same(find.value.trim()))));
+          none.textContent = items.every((item) => item.hidden) ? t("findNone") : "";
+        };
+        box.replaceChildren(find, none, ...items);
+        find.oninput(new InputEvent("input"));
+      }
     }, (error) => toast(reason(error)));
     return [header(goBack(() => state.from), goSettings()), el("main", { className: "top" }, el("h1", {}, t("listTitle")), box)];
   },
@@ -314,12 +350,7 @@ const screens: Record<Screen, () => Child[]> = {
     const face = (who: Buddy): [Buddy, Child] => [who, el("span", {}, dog("face", "", who), t(who))];
     const change = (part: Partial<typeof settings>) => { save(part); go("settings"); };
     const row = (label: string, control: Node) => el("div", { className: "row" }, label, control);
-    const all = button(t("restoreAll"), () => {
-      if (all.dataset.sure) return void work(restoreAll);
-      all.dataset.sure = "1";
-      all.textContent = t("restoreAllAsk");
-      setTimeout(() => { delete all.dataset.sure; all.textContent = t("restoreAll"); }, 4000);
-    }, "btn ghost small");
+    const all = sureButton(t("restoreAll"), t("restoreAllAsk"), () => void work(restoreAll), "btn ghost small");
     const about = el("p", { className: "about" });
     void getVersion().then((name) => (about.textContent = t("about", { name })));
     return [
@@ -330,6 +361,7 @@ const screens: Record<Screen, () => Child[]> = {
         row(t("theme"), choices(t("theme"), [["system", t("themeSystem")], ["light", t("themeLight")], ["dark", t("themeDark")]], settings.theme, (theme) => change({ theme }))),
         row(t("language"), choices(t("language"), Object.entries(LANGUAGES) as [Language, string][], settings.language, (language) => change({ language }))),
         toggle(t("motion"), settings.motion, (motion) => save({ motion })),
+        menuAvailable && toggle(el("span", {}, t("menu"), el("small", {}, t("menuHint"))), settings.menu, (menu) => save({ menu })),
         row(t("tutorialAgain"), button(t("tutorialAgainGo"), () => go("tutorial"), "btn ghost small")),
         row(t("listTitle"), all),
         row(t("support"), supportButtons()),
@@ -403,7 +435,8 @@ function tabPanel(change: Change, refill: () => void): Node {
     );
   }
   if (tab === "tabEmoji") {
-    const own = el("input", { type: "text", maxLength: TEXT_LIMIT, placeholder: t("emojiOwn"), "aria-label": t("emojiOwn"), value: "" });
+    const typed = design.picture?.kind === "emoji" && !EMOJI.includes(design.picture.text) ? design.picture.text : "";
+    const own = el("input", { type: "text", maxLength: TEXT_LIMIT, placeholder: t("emojiOwn"), "aria-label": t("emojiOwn"), value: typed });
     own.oninput = () => own.value.trim() && change({ picture: { kind: "emoji", text: own.value.trim() }, only: false });
     return el("div", { className: "stack" }, own, grid(...EMOJI.map((text) => {
       const picture: Picture = { kind: "emoji", text };
@@ -431,8 +464,12 @@ function tabPanel(change: Change, refill: () => void): Node {
   const bring = button(t("mineImport"), () => void work(async () => { if (await importDesigns()) refill(); }), "btn ghost small");
   if (!mine.length) return el("div", { className: "stack middle" }, dog("back"), el("p", {}, t("mineEmpty")), bring);
   const cells = mine.map((saved, i) => {
-    const remove = button("×", () => { writeDesigns(mine.filter((_, n) => n !== i)); refill(); }, "remove");
-    remove.ariaLabel = remove.title = t("remove");
+    const asking = (on: boolean) => {
+      remove.ariaLabel = remove.title = t(on ? "removeAsk" : "remove");
+      if (on) toast(t("removeAsk"));
+    };
+    const remove = sureButton("×", t("remove"), () => { writeDesigns(mine.filter((_, n) => n !== i)); refill(); }, "remove", asking);
+    asking(false);
     return el("div", { className: "mine" }, cell(saved, "", false, () => change(structuredClone(saved)), `${t("tabMine")} ${i + 1}`), remove);
   });
   return el("div", { className: "stack" }, grid(...cells),
@@ -475,12 +512,14 @@ function adjustPanel(change: Change, refill: () => void): Node {
     state.chosen && button(t("saveMine"), () => void work(async () => toast(t((await saveDesign(state.design)) ? "saved" : "saveFull"))), "btn ghost"));
 }
 
-/** 그림을 마우스로 끌거나 화살표 키로 옮긴다. */
+/** 그림을 끌거나 화살표 키로 옮기고, 마우스 휠이나 + - 키로 크기를 바꾼다. */
 function dragPicture(canvas: HTMLCanvasElement, change: Change) {
   const move = (dx: number, dy: number) => {
     const inside = (v: number) => Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, v));
     change({ x: inside(state.design.x + dx), y: inside(state.design.y + dy) });
   };
+  const resize = (times: number) =>
+    change({ scale: Math.max(SCALE_MIN, Math.min(SCALE_MAX, state.design.scale * times)) });
   // movementX는 화면 배율에 따라 단위가 달라질 수 있어 위치 차이로 계산한다
   let last = { x: 0, y: 0 };
   canvas.onpointerdown = (e) => {
@@ -494,11 +533,19 @@ function dragPicture(canvas: HTMLCanvasElement, change: Change) {
     move((e.clientX - last.x) * unit, (e.clientY - last.y) * unit);
     last = { x: e.clientX, y: e.clientY };
   };
+  canvas.onwheel = (e) => {
+    if (!state.design.picture) return;
+    e.preventDefault();
+    resize(Math.exp(-e.deltaY / 1000));
+  };
   canvas.onkeydown = (e) => {
     const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key];
-    if (!step || !state.design.picture) return;
+    // Shift 없이 +를 누르면 =가 온다
+    const times = { "+": 1.05, "=": 1.05, "-": 1 / 1.05 }[e.key];
+    if (!(step || times) || !state.design.picture || e.ctrlKey) return;
     e.preventDefault();
-    move(step[0], step[1]);
+    if (step) move(step[0], step[1]);
+    if (times) resize(times);
   };
 }
 
@@ -572,13 +619,38 @@ async function receive(paths: string[]) {
     state.targets = good;
     state.icon = null;
     if (good[0].styled) state.icon = (await invoke<Styled[]>("styled_folders")).find((x) => x.folder === good[0].folder)?.icon ?? null;
-    if (!editing) Object.assign(state, { design: plain(), chosen: false, tab: "tabRecommend", adjusting: false });
+    if (!editing) {
+      // 이미 꾸민 폴더면 지난번 디자인에서 이어 간다. 새 그림을 가져왔으면 그 그림이 먼저다.
+      const past = !image && !state.photo && good[0].design ? await readNote(good[0].design) : null;
+      const tab: Tab = past && !past.picture ? "tabColor" : past?.picture?.kind === "emoji" ? "tabEmoji" : "tabRecommend";
+      Object.assign(state, { design: past ?? plain(), chosen: !!past, tab, adjusting: false });
+    }
   }
   if (image) await loadPhoto(image);
   if (!good.length && !editing) return image ? go("home") : undefined;
   // 홈에서 먼저 놓아 둔 그림도 여기서 쓴다
   if (state.photo && (image || !editing)) putPhoto();
   go("edit");
+}
+
+let arriving = 0;
+let arrived = { at: -Infinity, paths: [] as string[] };
+/** 탐색기에서 넘어온 폴더를 받는다. 여러 개를 골라도 하나씩 따로 오므로, 잇달아 온 것은 한 묶음으로 본다. */
+function arrive(wait = 300) {
+  clearTimeout(arriving);
+  arriving = window.setTimeout(() => {
+    // 처음 켰으면 강아지를 고른 뒤에 다시 부른다
+    if (state.screen === "choose") return;
+    if (busy) return arrive();
+    void work(async () => {
+      const paths = await invoke<string[]>("take_opened");
+      if (!paths.length) return;
+      const now = performance.now();
+      if (now - arrived.at < 2000) paths.unshift(...arrived.paths);
+      arrived = { at: now, paths: [...new Set(paths)] };
+      await receive(arrived.paths);
+    });
+  }, wait);
 }
 
 const designFiles = () => [{ name: t("mineFile"), extensions: ["json"] }];
@@ -606,7 +678,7 @@ async function importDesigns() {
 async function applyDesign() {
   await document.fonts.load("20px Jua");
   const picture = await toPng(state.design);
-  const outcomes = await invoke<Outcome[]>("apply", { folders: state.targets.map((x) => x.folder), picture });
+  const outcomes = await invoke<Outcome[]>("apply", { folders: state.targets.map((x) => x.folder), picture, design: designNote(state.design) });
   state.done = report(outcomes);
   if (!state.done.length) return;
   // 처음부터 ICO였으면 이미 파일이 있으니 묻지 않는다
@@ -723,6 +795,13 @@ function save(part: Partial<typeof settings>) {
   localStorage.setItem("settings", JSON.stringify(settings));
   look();
   void matchWindow();
+  if ("menu" in part || settings.menu) matchMenu();
+}
+
+let menuAvailable = false;
+/** 탐색기 우클릭 메뉴를 설정대로 맞춘다. 켜져 있으면 고른 언어와 지금 앱 위치로 새로 적는다. */
+function matchMenu() {
+  if (menuAvailable) invoke("set_menu", { label: settings.menu ? t("menuItem") : null }).catch((error) => toast(reason(error)));
 }
 
 /** 제목 표시줄도 같은 테마와 언어로 맞춘다. */
@@ -742,6 +821,10 @@ async function start() {
     if (payload.type !== "over") $("drop").hidden = payload.type !== "enter" || !ready;
     if (payload.type === "drop" && ready) void work(() => (state.screen === "make" ? makeIcos : receive)(payload.paths));
   });
+  await listen("opened", () => arrive());
+  arrive(0);
+  menuAvailable = await invoke<boolean>("menu_available");
+  if (settings.menu) matchMenu();
   try {
     await matchWindow();
     await Promise.race([document.fonts.load("20px Jua"), new Promise((r) => setTimeout(r, 800))]);

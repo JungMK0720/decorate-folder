@@ -10,6 +10,8 @@
 
 앱의 설정과 꾸민 폴더의 경로 목록은 내 PC에만 저장해요. 또한 폴더를 꾸밀 때 아이콘 적용을 위해 해당 폴더 안에 숨김 파일(`.decorate-folder-*.ico`, `desktop.ini`)을 만들어요. 이 파일과 목록은 외부로 전송되지 않아요.
 
+설정에서 우클릭 메뉴를 켜면 내 Windows 계정의 레지스트리에 메뉴 이름과 앱 위치를 적고, 끄거나 앱을 지우면 없애요. 꾸민 폴더의 `desktop.ini`에는 다시 꾸밀 때 이어서 고칠 수 있게 고른 색과 강아지·이모지·글자도 적어 둬요(사진은 적지 않아요).
+
 ## 인터넷 연결이 열리는 경우
 
 평소 앱을 쓸 때는 인터넷으로 정보를 주고받지 않아요. 다만 앱 안의 별·후원 버튼을 누를 때만 브라우저로 GitHub 페이지가 열려요. 브라우저에서 GitHub 페이지를 연 뒤에는 GitHub의 개인정보 규칙이 적용돼요.
@@ -35,6 +37,8 @@ Decorate Folder has no accounts, no ads, and no paid features. All processing ha
 ## What Is Stored Only on Your PC
 
 The app stores your settings and the list of customized folder paths only on your PC. When you decorate a folder, it also creates hidden files (`.decorate-folder-*.ico` and `desktop.ini`) inside that folder. None of this information is sent anywhere.
+
+When you turn on the right-click menu in Settings, the app writes the menu name and app location to your Windows account's registry, and removes them when you turn it off or uninstall the app. In a decorated folder's `desktop.ini`, it also stores the selected color, dog, emoji, and text so you can keep editing when you decorate it again (photos are not stored).
 
 ## Internet Connections
 

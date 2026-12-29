@@ -1,5 +1,29 @@
 # 변경 기록
 
+## 2.3.0
+
+탐색기 우클릭으로 폴더를 바로 꾸미고 지난번 디자인에서 이어서 고칠 수 있으며, 미리보기 크기 조절과 목록 검색, 새 폴더 색이 추가되었어요.
+
+- 탐색기에서 폴더를 우클릭해 바로 꾸밀 수 있어요. 설정에서 켜야 하고 처음에는 꺼져 있으며, 폴더 여러 개를 골라도 돼요. Windows 11에서는 "추가 옵션 표시" 안에 있고, 앱을 지우면 메뉴도 없어져요. Microsoft Store에서 받은 앱에는 이 기능이 없어요.
+- 앱이 이미 켜져 있으면 새 창을 또 띄우지 않고 켜져 있는 창에서 이어서 열어요.
+- 이미 꾸민 폴더를 다시 꾸밀 때 지난번 디자인(색, 강아지, 이모지, 글자)에서 이어서 고칠 수 있어요. 사진으로 꾸민 폴더와 2.3.0 전에 꾸민 폴더는 전처럼 새로 골라요.
+- 미리보기 위에서 마우스 휠을 굴리거나 `+`, `-` 키를 눌러 그림 크기를 바꿀 수 있어요.
+- 꾸민 폴더 목록에서 이름이나 경로로 찾을 수 있어요.
+- 폴더 색에 빨강, 초록, 남색, 회색을 더해 7개에서 11개가 되었어요.
+- 저장한 디자인을 지울 때는 한 번 더 눌러야 지워져요.
+
+**English**
+
+You can now decorate folders directly from File Explorer's right-click menu and continue editing previous designs, with preview resizing, list search, and more folder colors added.
+
+- Right-click folders in File Explorer to decorate them right away. Turn it on in Settings first (it is off by default), and it works with multiple selected folders too. On Windows 11 it is inside "Show more options", and uninstalling the app removes the menu as well. This feature is not available in the Microsoft Store version.
+- If the app is already open, it continues in the open window instead of opening a new one.
+- When you decorate an already decorated folder again, you can keep editing its previous design (color, dog, emoji, text). For folders decorated with a photo or before 2.3.0, you choose a new design as before.
+- Scroll the mouse wheel over the preview or press `+` or `-` to change the picture size.
+- Search the decorated folders list by name or path.
+- Added red, green, navy, and gray to the folder colors, going from 7 to 11.
+- You now need to press once more to delete a saved design.
+
 ## 2.2.0
 
 복사한 그림을 바로 붙여넣고 디자인을 옮길 수 있게 되었으며, 일본어 화면과 더 많은 추천 디자인·이모지가 추가되었어요.

@@ -49,6 +49,7 @@
 - `src-tauri/src/folder.rs`: 폴더에 아이콘 입히고 되돌리기
 - `src-tauri/src/icon.rs`: 그림 읽기, 배경 지우기, ICO 만들기
 - `src-tauri/src/convert.rs`: 그림을 ICO 파일로 한꺼번에 바꾸기
+- `src-tauri/src/menu.rs`: 탐색기 우클릭 메뉴에 넣고 빼기
 - `src-tauri/src/lib.rs`: 화면이 부르는 명령
 - `tests/app.mjs`: 실제 앱을 처음부터 끝까지 써 보는 검사
 
@@ -145,6 +146,7 @@ The dev app changes real folders, so test with a new practice folder.
 - `src-tauri/src/folder.rs`: Applying and restoring folder icons
 - `src-tauri/src/icon.rs`: Reading images, removing backgrounds, and creating ICO files
 - `src-tauri/src/convert.rs`: Batch-converting images to ICO files
+- `src-tauri/src/menu.rs`: Adding to and removing from File Explorer's right-click menu
 - `src-tauri/src/lib.rs`: Commands called by the UI
 - `tests/app.mjs`: End-to-end check that runs the real app
 

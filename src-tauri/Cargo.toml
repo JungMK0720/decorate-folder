@@ -1,6 +1,6 @@
 [package]
 name = "decorate-folder"
-version = "2.2.0"
+version = "2.3.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "내 그림으로 폴더 아이콘을 만드는 Windows 앱"
@@ -19,12 +19,15 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
 
 [target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.59"
 features = [
   "Win32_Foundation",
   "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
+  "Win32_System_Registry",
   "Win32_System_WindowsProgramming",
   "Win32_UI_Shell",
 ]

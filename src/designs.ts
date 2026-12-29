@@ -36,6 +36,10 @@ export const COLORS = {
   cViolet: "#AA91E1",
   cChoco: "#5A463C",
   cPink: "#F4A9C0",
+  cRed: "#E0605A",
+  cGreen: "#74AF5F",
+  cNavy: "#46608F",
+  cGray: "#9C9FA6",
 } as const;
 
 /** 글자 하나짜리만 넣는다. 여러 개가 합쳐진 이모지는 쪼개진다. */
@@ -198,6 +202,19 @@ export async function readDesigns(text: string): Promise<Design[]> {
 
 const FILE_MARK = "decorate-folder";
 export const designsFile = (designs: Design[]) => JSON.stringify({ app: FILE_MARK, version: 1, designs });
+
+/** 폴더에 함께 적어 둘 디자인. 사진은 커서 적지 않고, 파일의 글자 인코딩을 타지 않게 영어 글자만 쓴다. */
+export const designNote = (design: Design) => design.picture?.kind === "photo" ? null
+  : JSON.stringify(design).replace(/[^ -~]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
+/** 폴더에 적어 둔 디자인. 누구나 고칠 수 있는 파일이라, 이상하면 없는 것으로 본다. */
+export async function readNote(note: string): Promise<Design | null> {
+  try {
+    return await readDesign(JSON.parse(note));
+  } catch {
+    return null;
+  }
+}
 
 async function readDesign({ color, picture, x, y, scale, only }: Design): Promise<Design> {
   const between = (v: number, min: number, max: number) => typeof v === "number" && v >= min && v <= max;
