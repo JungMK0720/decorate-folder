@@ -62,6 +62,7 @@
 | 🎨 | **다양한 꾸미기** | 색, 이모지, 글자, 내 사진으로 꾸미고 디자인을 저장해 둘 수 있어요. |
 | 🖼️ | **사진 아이콘 · 일괄 ICO 변환** | 폴더 모양 없이 사진 자체를 아이콘으로 쓸 수 있고, 그림을 폴더째로 한 번에 ICO 파일로 바꿀 수도 있어요. |
 | 📂 | **여러 폴더 한 번에** | 여러 폴더를 한 번에 꾸밀 수 있어요. |
+| 🖱️ | **우클릭으로 바로 꾸미기** | 설정에서 켜면 탐색기에서 폴더를 우클릭해 바로 꾸밀 수 있어요. |
 | ↩️ | **언제든 원래대로** | 원할 때 언제든 원래 폴더 모습으로 되돌릴 수 있어요. |
 | 🔒 | **오프라인 처리** | 인터넷 연결 없이 내 PC 안에서만 처리해요. |
 
@@ -111,6 +112,7 @@ A friendly Windows app where a poodle and a Maltese help you decorate your folde
 | 🎨 | **Custom designs** | Decorate folders with colors, emoji, text, or your own photos, and save your designs. |
 | 🖼️ | **Photo icons & batch ICO** | Use a photo itself as a folder icon without the folder shape, or convert pictures into ICO files a whole folder at a time. |
 | 📂 | **Batch decorate** | Decorate multiple folders all at once. |
+| 🖱️ | **Right-click decorate** | Turn it on in Settings to decorate folders right from File Explorer's right-click menu. |
 | ↩️ | **Easy restore** | Restore any folder back to its original look anytime. |
 | 🔒 | **Works offline** | Everything runs locally on your PC with no internet connection needed. |
 

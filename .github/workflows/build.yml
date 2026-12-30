@@ -83,10 +83,15 @@ jobs:
           Set-ItemProperty $key decorate-folder.exe '--remote-debugging-port=0'
         shell: pwsh
       - run: node tests/app.mjs "$LOCALAPPDATA/$APP/decorate-folder.exe"
+      # 우클릭 메뉴를 켜 둔 채로 지워도 메뉴가 남지 않아야 한다
       - run: |
+          $menu = 'HKCU:/Software/Classes/Directory/shell/' + (Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).identifier
+          New-Item "$menu/command" -Force | Out-Null
           Start-Process "$env:LOCALAPPDATA/$env:APP/uninstall.exe" /S -Wait
           for ($i = 0; (Test-Path "$env:LOCALAPPDATA/$env:APP/decorate-folder.exe") -and $i -lt 30; $i++) { Start-Sleep 1 }
           if (Test-Path "$env:LOCALAPPDATA/$env:APP/decorate-folder.exe") { throw "앱이 지워지지 않았어요" }
+          for ($i = 0; (Test-Path $menu) -and $i -lt 10; $i++) { Start-Sleep 1 }
+          if (Test-Path $menu) { throw "우클릭 메뉴가 남았어요" }
         shell: pwsh
 
   # 스토어에서 받은 것처럼 MSIX를 설치해 써 본다

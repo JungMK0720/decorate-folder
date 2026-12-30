@@ -3,6 +3,7 @@
 pub mod convert;
 pub mod folder;
 pub mod icon;
+pub mod menu;
 
 use base64::{engine::general_purpose::STANDARD, Engine};
 use icon::Source;
@@ -10,11 +11,14 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 /// 폴더 목록 파일을 동시에 고치지 않게 한다
 #[derive(Default)]
 struct ListLock(Mutex<()>);
+
+/// 탐색기가 앱을 켜면서 넘겨준 폴더와 그림. 화면이 가져갈 때까지 둔다.
+struct Opened(Mutex<Vec<PathBuf>>);
 
 #[derive(Serialize)]
 struct Dropped {
@@ -27,6 +31,8 @@ struct Target {
     folder: PathBuf,
     /// 이미 이 앱으로 꾸민 폴더인가
     styled: bool,
+    /// 지난번에 고른 디자인
+    design: Option<String>,
     /// 꾸밀 수 없는 폴더면 그 까닭
     error: Option<String>,
 }
@@ -65,6 +71,7 @@ fn sort_dropped(paths: Vec<PathBuf>) -> Dropped {
     let (folders, files): (Vec<_>, Vec<_>) = paths.into_iter().partition(|p| p.is_dir());
     let target = |folder: PathBuf| Target {
         styled: folder::current_icon(&folder).is_some(),
+        design: folder::current_design(&folder),
         error: folder::check(&folder).err(),
         folder,
     };
@@ -96,13 +103,14 @@ fn photo(source: Source) -> Result<Photo, String> {
 fn apply(
     folders: Vec<PathBuf>,
     picture: String,
+    design: Option<String>,
     lock: State<ListLock>,
     app: AppHandle,
 ) -> Result<Vec<Outcome>, String> {
     let base64 = picture.strip_prefix("data:image/png;base64,").ok_or("bad picture")?;
     let png = STANDARD.decode(base64).map_err(|e| e.to_string())?;
     let ico = icon::encode_ico(&icon::read_master(&png)?)?;
-    let outcomes = run(folders, |f| folder::apply(f, &ico));
+    let outcomes = run(folders, |f| folder::apply(f, &ico, design.as_deref()));
     let done: Vec<_> = outcomes.iter().filter(|o| o.error.is_none()).map(|o| o.folder.clone()).collect();
     let _guard = lock.0.lock().unwrap();
     let mut list = read_list(&app);
@@ -188,6 +196,32 @@ fn styled_folders(lock: State<ListLock>, app: AppHandle) -> Vec<Styled> {
         .collect()
 }
 
+/// 탐색기에서 넘어온 것을 한 번만 내준다.
+#[tauri::command]
+fn take_opened(opened: State<Opened>) -> Vec<PathBuf> {
+    std::mem::take(&mut opened.0.lock().unwrap())
+}
+
+#[tauri::command]
+fn menu_available() -> bool {
+    menu::available()
+}
+
+/// 탐색기 우클릭 메뉴에 `label`로 넣는다. `None`이면 뺀다.
+#[tauri::command(async)]
+fn set_menu(label: Option<String>, app: AppHandle) -> Result<(), String> {
+    let id = &app.config().identifier;
+    match label {
+        Some(label) => menu::add(id, &label, &std::env::current_exe().map_err(|e| e.to_string())?),
+        None => menu::remove(id),
+    }
+}
+
+/// 앱을 켤 때 함께 받은 경로. 첫 번째는 앱 자신이다.
+fn opened_paths(args: impl IntoIterator<Item = impl Into<PathBuf>>) -> Vec<PathBuf> {
+    args.into_iter().skip(1).map(Into::into).filter(|p| p.is_absolute()).collect()
+}
+
 fn run(folders: Vec<PathBuf>, work: impl Fn(&Path) -> Result<(), String>) -> Vec<Outcome> {
     folders.into_iter().map(|folder| Outcome { error: work(&folder).err(), folder }).collect()
 }
@@ -215,8 +249,18 @@ fn write_list(app: &AppHandle, list: &[PathBuf]) -> Option<()> {
 
 pub fn start() {
     tauri::Builder::default()
+        // 이미 켜져 있으면 받은 폴더만 넘겨주고 그 창을 앞으로 가져온다. 가장 먼저 등록해야 한다.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            app.state::<Opened>().0.lock().unwrap().extend(opened_paths(args));
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+            let _ = app.emit("opened", ());
+        }))
         .plugin(tauri_plugin_dialog::init())
         .manage(ListLock::default())
+        .manage(Opened(Mutex::new(opened_paths(std::env::args_os()))))
         .invoke_handler(tauri::generate_handler![
             sort_dropped,
             open_photo,
@@ -230,7 +274,10 @@ pub fn start() {
             plan_icos,
             make_ico,
             save_ico,
-            styled_folders
+            styled_folders,
+            take_opened,
+            menu_available,
+            set_menu
         ])
         .run(tauri::generate_context!())
         .expect("failed to start");

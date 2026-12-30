@@ -46,7 +46,8 @@ pub fn check(folder: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub fn apply(folder: &Path, ico: &[u8]) -> Result<(), String> {
+/// `design`은 다시 꾸밀 때 이어서 고칠 수 있게 함께 적어 두는 디자인이다. 없으면 예전에 적어 둔 것도 지운다.
+pub fn apply(folder: &Path, ico: &[u8], design: Option<&str>) -> Result<(), String> {
     check(folder)?;
     let ini = Ini::new(folder);
     let before = ini.snapshot().map_err(|e| e.to_string())?;
@@ -69,6 +70,7 @@ pub fn apply(folder: &Path, ico: &[u8]) -> Result<(), String> {
             ini.set(OURS, "Created", Some(if before.is_none() { "1" } else { "0" }))?;
         }
         ini.set(OURS, "Icon", Some(&name))?;
+        ini.set(OURS, "Design", design.filter(|d| fits(d)))?;
         ini.set(SHELL, "IconFile", None)?;
         ini.set(SHELL, "IconIndex", None)?;
         ini.set(SHELL, "IconResource", Some(&format!("{name},0")))?;
@@ -157,6 +159,17 @@ pub fn explorer(what: impl AsRef<std::ffi::OsStr>) -> Result<(), String> {
 /// 이 앱이 입힌 아이콘 파일. 입힌 적이 없으면 `None`.
 pub fn current_icon(folder: &Path) -> Option<PathBuf> {
     Ini::new(folder).own_icon().filter(|p| p.is_file())
+}
+
+/// 지금 아이콘을 만든 디자인. 내용이 맞는지는 화면이 확인한다.
+pub fn current_design(folder: &Path) -> Option<String> {
+    current_icon(folder)?;
+    Ini::new(folder).get(OURS, "Design")
+}
+
+/// desktop.ini 한 줄에 그대로 적을 수 있는가
+fn fits(design: &str) -> bool {
+    design.len() < 1000 && design.bytes().all(|b| (b' '..=b'~').contains(&b))
 }
 
 struct Ini {
@@ -293,7 +306,7 @@ fn check_bool(ok: i32) -> io::Result<()> {
     }
 }
 
-fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
+pub(crate) fn wide(text: impl AsRef<OsStr>) -> Vec<u16> {
     text.as_ref().encode_wide().chain([0]).collect()
 }
 
@@ -320,17 +333,17 @@ mod tests {
         fs::write(folder.join("keep.txt"), "x").unwrap();
         let before = attributes(&folder).unwrap();
 
-        apply(&folder, b"first").unwrap();
+        apply(&folder, b"first", None).unwrap();
         assert_eq!(fs::read(current_icon(&folder).unwrap()).unwrap(), b"first");
         assert_ne!(attributes(&folder).unwrap() & FILE_ATTRIBUTE_READONLY, 0);
         assert_eq!(names(&folder).len(), 3);
 
         // 다시 입히면 예전 아이콘 파일은 사라진다
-        apply(&folder, b"second").unwrap();
+        apply(&folder, b"second", None).unwrap();
         assert_eq!(fs::read(current_icon(&folder).unwrap()).unwrap(), b"second");
         assert_eq!(names(&folder).len(), 3);
         // 같은 그림을 또 입혀도 문제없다
-        apply(&folder, b"second").unwrap();
+        apply(&folder, b"second", None).unwrap();
 
         restore(&folder).unwrap();
         assert_eq!(names(&folder), ["keep.txt"]);
@@ -343,11 +356,29 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (a, b) = (dir.path().join("a"), dir.path().join("b"));
         fs::create_dir(&a).unwrap();
-        apply(&a, b"icon").unwrap();
+        apply(&a, b"icon", None).unwrap();
         fs::rename(&a, &b).unwrap();
         assert!(current_icon(&b).is_some());
         restore(&b).unwrap();
         assert!(names(&b).is_empty());
+    }
+
+    #[test]
+    fn remembers_the_design() {
+        let dir = tempfile::tempdir().unwrap();
+        let design = r##"{"color":"#F5B83D","picture":{"kind":"emoji","text":"\ud83d\udcf7; =[a]"},"x":-8}"##;
+        apply(dir.path(), b"icon", Some(design)).unwrap();
+        assert_eq!(current_design(dir.path()).unwrap(), design);
+        // 적을 수 없는 디자인으로 바꾸면, 지금 아이콘과 맞지 않는 예전 디자인이 남지 않는다
+        for bad in ["한글", "a\r\nIcon=b", &"x".repeat(1000)] {
+            apply(dir.path(), b"icon", Some(design)).unwrap();
+            apply(dir.path(), b"icon2", Some(bad)).unwrap();
+            assert_eq!(current_design(dir.path()), None);
+        }
+        apply(dir.path(), b"icon", Some(design)).unwrap();
+        restore(dir.path()).unwrap();
+        assert_eq!(current_design(dir.path()), None);
+        assert!(names(dir.path()).is_empty());
     }
 
     #[test]
@@ -360,8 +391,8 @@ mod tests {
         fs::write(&ini, bytes).unwrap();
         let get = |section: &str, key: &str| Ini::new(dir.path()).get(section, key);
 
-        apply(dir.path(), b"icon").unwrap();
-        apply(dir.path(), b"icon2").unwrap();
+        apply(dir.path(), b"icon", None).unwrap();
+        apply(dir.path(), b"icon2", None).unwrap();
         assert_eq!(get(SHELL, "InfoTip").unwrap(), "내 설명");
         assert_eq!(get(SHELL, "IconFile"), None);
         assert!(get(SHELL, "IconResource").unwrap().starts_with(".decorate-folder-"));
@@ -380,7 +411,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         // desktop.ini 자리에 폴더가 있으면 설정을 쓸 수 없다
         fs::create_dir(dir.path().join("desktop.ini")).unwrap();
-        assert!(apply(dir.path(), b"icon").is_err());
+        assert!(apply(dir.path(), b"icon", None).is_err());
         assert_eq!(names(dir.path()), ["desktop.ini"]);
     }
 
